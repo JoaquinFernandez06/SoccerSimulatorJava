@@ -1,9 +1,7 @@
 /*To do's for this Update:
-  - Expand field to 3 x 5
-    - Normal players can pass up to 2, goalies up to 3
-    - Plays made in the front zone more likely to be shot
-    - Ball can be shot by front or second to front
   - Add corner kicks (out of bounds in front zone and some keeper saves)
+    - Also occasionally on defensive interceptions in front zone
+  - Fix pk method and foul method
   - Add post and crossbar hits (normal rebound shot)
   - Defenders can impact shots
   - Expand role of stars
@@ -75,7 +73,7 @@ public class Main {
         team1.setOuttaBounds(false);
         team2.setOuttaBounds(false);
         team1.setHoriZone(1);
-        team1.setHoriZone(2);
+        team1.setVertZone(2);
         // Print the scoreboard
         System.out.println(team1.getAbbr() + " " + team1.getScore() + ":" + team2.getScore() + " " + team2.getAbbr());
         // Print goals
@@ -85,12 +83,13 @@ public class Main {
         }
         team1.regainEnergy(45);
         team2.regainEnergy(45);
-        System.out.print("\nEnter (s) to see stats, or press enter twice to continue the game: ");
+        System.out.print("\nEnter (s) to see stats, or press enter to continue the game: ");
         if(input.nextLine().equals("s")){
           System.out.println(team1.teamStats(time + 1));
           System.out.println(team2.teamStats(time + 1));
           input.nextLine();
         }
+        System.out.println("Substitutions:");
         team1.substitutions(51, fullSim);
         team2.substitutions(51, fullSim);
         if(!team1.getSquad()[6].getLName().endsWith("(R)")){
@@ -200,7 +199,7 @@ public class Main {
     }
     if(time == 45 || time == 90 || time == 105 || time == 120){
       time++;
-      while(team.getVertZone() == 3){
+      while(team.getVertZone() == 3 && team.hasBall()){
         if(fullSim){
           input.nextLine();
           System.out.println(time + ":00");}
@@ -225,9 +224,6 @@ public class Main {
     else if(team2.hasBall() && team2.getVertZone() != 0){
       fieldGraphic[2 - team2.getHoriZone()][2 - (team2.getVertZone() - 1)] = "X";
     }
-    //now the loop to print the field
-    //add an extra line
-    //System.out.println();
     //This handy arrow helps the user know which way the ball is going currently
     if(team1.hasBall()){
       System.out.println("   ->");
@@ -235,6 +231,7 @@ public class Main {
     else{
       System.out.println("   <-");
     }
+    //now the loop to print the field
     for(int i = 0; i < 3; i++){
       //conveniently, each team's abbreviation is 3 characters, so it lines up vertically with the 3*3 array
       System.out.print(team1.getAbbr().substring(i, i + 1) + " ");

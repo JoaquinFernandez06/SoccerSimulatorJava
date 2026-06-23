@@ -53,23 +53,23 @@ public class Player {
   boolean validSub = true;
 
   public Player(String fName, String lName, int number, /*int position,*/ int side){
-      this.fName = fName;
-      this.lName = lName;
-      this.number = number;
-      //this.position = position;
-      //zone = position - 2;//This puts players in their respective zones using array notation
-      //Keepers go in zone -1, which we'll have to put conditionals to avoid calling,
-      //but that should prevent them from being passed to.
-      this.side = side;
-      ball = false;
+    this.fName = fName;
+    this.lName = lName;
+    this.number = number;
+    //this.position = position;
+    //zone = position - 2;//This puts players in their respective zones using array notation
+    //Keepers go in zone -1, which we'll have to put conditionals to avoid calling,
+    //but that should prevent them from being passed to.
+    this.side = side;
+    ball = false;
   }
 
   //This constructor can be used in the Team class to make default position players,
   //making it easier to fill out a roster
   public Player(int position, int side){
-      this.position = position;
-      zone = position - 2;
-      this.side = side;
+    this.position = position;
+    zone = position - 2;
+    this.side = side;
   }
 
   //Then this method is used in Team subclasses to make the default players more specific
@@ -94,14 +94,13 @@ public class Player {
   }
 
   public void setBall(boolean ball){
-      this.ball = ball;
+    this.ball = ball;
   }
 
   //Game methods
   //The method to pass the ball
   public boolean pass(Player receiver, int time, Player lastPlayer, Field field, Player defender, boolean fullSim, boolean outtaBounds, Team hisTeam, Team other){
     Scanner input = new Scanner(System.in);
-    //For testing purposes
     int advantage = 0;
     if(defender != null){//the keeper's defender is null
       advantage = passing - defender.getDefending();
@@ -109,10 +108,10 @@ public class Player {
     if(field.vertZone < field.lastVertZone || field.vertZone < 2){//backwards passes and passes near your goal are 16% easier
       advantage += 5;
     }
-    int passChance = 20 + advantage;//average is 66%
     if(field.horiZone != 1){
       advantage -= 3;//passes to the sides of the field are more likely to go out of bounds and are therefore harder
     }
+    int passChance = 20 + advantage;//average is 66%
     int complete = (int)(Math.random() * 30);
     //Passes to the keeper automatically work(screw you, Caballero) as well as kickoffs
     if(receiver.getPosition() == 1 || (time == 0 || time == 46 || (time == 90 && Team.overtime) || (time == 106 && Team.overtime) || (lastPlayer != null && lastPlayer.equals(Team.goal)))){
@@ -130,7 +129,12 @@ public class Player {
 
     //Printing the ball's movement
     if(fullSim && !outtaBounds){
-      System.out.print(lName + " passes it" + Field.firstMessage[(field.vertZone - field.lastVertZone) + 1]);
+      if((Team.isCorner || (field.vertZone == 3 && field.lastVertZone == 3 && field.lastHoriZone != 1)) && field.horiZone == 1){
+        System.out.print(lName + " crosses it");
+      }
+      else{
+        System.out.print(lName + " passes it" + Field.firstMessage[(field.vertZone - field.lastVertZone) + 1]);
+      }
       //if the ball changes horizontal and vertical position, we need an "and"
       if(field.horiZone != field.lastHoriZone && field.vertZone != field.lastVertZone){
         System.out.print(" and");
@@ -157,7 +161,7 @@ public class Player {
 
     //The actual outcome of the pass
     //if the pass goes out of bounds
-    if(defender != null && complete > passChance && field.horiZone != 1 && complete > 20 && !outtaBounds){
+    if(defender != null && complete > passChance && field.horiZone != 1 && complete > 22 && !outtaBounds){
       ball = false;
       defender.setBall(true);
       hisTeam.setOuttaBounds(true);
@@ -176,9 +180,28 @@ public class Player {
         if(fullSim){System.out.println(" to " + receiver + " but he's fouled by " + defender + " and the ref doesn't catch it!");}
         receiver.foulConsequences(defender, true, fullSim, hisTeam, other, time);
       }
-      else if(complete < 19 + (defender.getDefending() / 2)){
+      else if(complete < 19 + (defender.getDefending() / 3)){
         if(fullSim){System.out.println(" to " + receiver + " but " + defender + " gets a clean tackle on him and steals the ball!");}
         receiver.foulConsequences(defender, true, fullSim, hisTeam, other, time);
+      }
+      //There's a chance a block goes out of bounds (better defenders have lower chance)
+      else if(field.horiZone != 1 && Math.random() < 0.6 - defender.getDefending() / 20){
+        if(fullSim){System.out.print(" but it's deflected out of bounds by " + defender);}
+        defender.addBlock();
+        defender.setBall(false);
+        receiver.setBall(true);
+        //corner kick
+        if(field.vertZone == 3 && Math.random() < 0.7){
+          Team.isCorner = true;
+          if(fullSim){System.out.println(". It's a corner kick for " + hisTeam.getCity() + "!");}
+        }
+        else{
+          if(fullSim){System.out.println(". " + receiver + " takes the throw in.");}
+          hisTeam.setOuttaBounds(true);
+          hisTeam.substitutions(time, fullSim);
+          other.substitutions(time, fullSim);
+        }
+        return true;
       }
       else if(fullSim){
         System.out.println(" but it's intercepted by " + defender);
@@ -206,14 +229,16 @@ public class Player {
             if(fullSim){
               System.out.println("penalty!");
               input.nextLine();}
-            receiver.foulConsequences(defender, false, fullSim, hisTeam, other, time);
+            Player sub = receiver.foulConsequences(defender, false, fullSim, hisTeam, other, time);
+            if(sub !=  null){receiver = sub;}
             hisTeam.ifGoal(receiver.pK(other.getSquad()[0], fullSim, true, hisTeam, other, time), fullSim, other, time, receiver, true);
         }
         else{
           if(fullSim){
             System.out.println("free kick");
           }
-          receiver.foulConsequences(defender, false, fullSim, hisTeam, other, time);
+          Player sub = receiver.foulConsequences(defender, false, fullSim, hisTeam, other, time);
+          if(sub !=  null){receiver = sub;}
           if(field.vertZone == 3){
             if(fullSim){
             input.nextLine();}
@@ -302,15 +327,30 @@ public class Player {
           other.substitutions(time, fullSim);
           return false;
         }
-          //otherwise the ball is gotten by another player
+        //otherwise the ball is gotten by another player or is a corner kick (25% chance of corner)
         else{
           if(fullSim){
-            System.out.println(other.getSquad()[0].getLName() + " hits it away!");
+            System.out.print(other.getSquad()[0].getLName() + " hits it away");
+          }
+          if(Math.random() < 0.25){
+            Team.isCorner = true;
+            setBall(false);
+            hisTeam.getBestPasser().setBall(true);
+            hisTeam.setVertZone(3);
+            hisTeam.setHoriZone(2 * (int)(Math.random() * 2));
+            other.setHoriZone(2 - side);
+            other.setVertZone(1);
+            recoveredByTeammate = true;
+            if(fullSim){
+            System.out.println(" but it goes out of bounds for a corner!");}
+          }
+          else{
+            //Rebounds pick an offensive player to try and get it and then a defender "covering him" that also tries to get it (similar to pass)
+            if(fullSim){System.out.println("!");}
+            getRebound(fullSim, hisTeam, other);
           }
           //The keeper gets a save
           other.getSquad()[0].addBlock();
-          //Rebounds pick an offensive player to try and get it and then a defender "covering him" that also tries to get it (similar to pass)
-          getRebound(fullSim, hisTeam, other);
           return false;
         }
       }//end on target if statement
@@ -447,6 +487,7 @@ public class Player {
         if(inGame){
             goals++;
             sOT++;
+            ball = false;
         }
         return true;
       }
@@ -628,7 +669,8 @@ public class Player {
     }
   }
 
-  public void foulConsequences(Player fouler, boolean wasClean, boolean fullSim, Team team1, Team team2, int time){
+  //returns the sub for the injured player (if he exists)
+  public Player foulConsequences(Player fouler, boolean wasClean, boolean fullSim, Team team1, Team team2, int time){
     Scanner input = new Scanner(System.in);
     //Injury yea or nay (necessary for card)
     int[] damages = {1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 7, 8, 9, 10, 10, 11, 12, 15, 20, 25, 25, 27, 30, 30, 35, 40, 45, 50, 55, 60};//35
@@ -652,7 +694,7 @@ public class Player {
         String[] prints = {" looks pretty severely injured", " isn't getting back up", " is struggling to rise", " doesn't look too great"};
         System.out.println(lName + prints[(int)(Math.random() * 4)]);}
       lName = lName + "***";//lasting effects of an injury are determined independently of the code
-      time = 51;//subs can happen in first half if a player is severeley injured
+      time = 51;//subs can happen in first half if a player is severely injured
     }
     else if(damages[damagePicker] >= 30){
       if(fullSim){
@@ -702,9 +744,16 @@ public class Player {
         fouler.setLName(true);
       }
       //Both teams can make substitutions
-      team1.substitutions(time, fullSim);
-      team2.substitutions(time, fullSim);
+      Player t1 = team1.substitutions(time, fullSim);
+      Player t2 = team2.substitutions(time, fullSim);
+      if(t1 != null){
+        return t1;
+      }
+      if(t2 != null){
+        return t2;
+      }
     }
+    return null;
   }
 
   //Getter methods

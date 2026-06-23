@@ -13,8 +13,8 @@ public class Team {
   Player rm = new Mid(2);//right mid
   //a 4th mid can exist in a 4-4-2 formation
   Player lf = new Forward(0);//left striker
-  Player rf = new Forward(2);//right striker
   //a 3rd forward can exist in a 4-3-3 formation
+  Player rf = new Forward(2);//right striker
 
   //subs are also part of the team
   Player d1 = new Defender(1);
@@ -46,6 +46,8 @@ public class Team {
   static boolean overtime = false;
   boolean outtaBounds = false;
   static boolean wasFoul = false;
+  static boolean wasCorner = false;
+  static boolean isCorner = false;
   //This int identifies what formation the team uses:
   //0 = 4-4-2, 1 = 4-3-3
   int formID;
@@ -85,34 +87,36 @@ public class Team {
     if(receiver.equals(goal)){
       ifGoal(activePlayer.shoot(other, lastPlayer, field, this, fullSim, time), fullSim, other, time, activePlayer, false);
       return;
-  }
-  //End shooting if statement
+    }
+    //End shooting if statement
 
-  if(!activePlayer.pass(receiver, time, lastPlayer, field, defender, fullSim, outtaBounds, this, other)){
-    ball = false;
-    other.setBall(true);
-    if(outtaBounds){
-      substitutions(time, fullSim);
-      other.substitutions(time, fullSim);
+    if(!activePlayer.pass(receiver, time, lastPlayer, field, defender, fullSim, outtaBounds, this, other)){
+      ball = false;
+      other.setBall(true);
+      if(outtaBounds){
+        substitutions(time, fullSim);
+        other.substitutions(time, fullSim);
+      }
+      else{
+        other.addBlock();
+      }
+      other.setVertZone(4 - field.vertZone);
+      other.setHoriZone(2 - field.horiZone);
+      other.setOuttaBounds(outtaBounds);
+      outtaBounds = false;
     }
     else{
-      other.addBlock();
+      if(!outtaBounds && !isCorner){
+        addPass();
+      }
     }
-    other.setVertZone(4 - field.vertZone);
-    other.setHoriZone(2 - field.horiZone);
-    other.setOuttaBounds(outtaBounds);
-    outtaBounds = false;
-  }
-  else{
-    addPass();
-  }
-  //update the lastPlayer
-  if(!wasFoul){
-    lastPlayer = activePlayer;}//BIG PROBLEM HERE (pks and free kicks don't produce kickoffs)
+    //update the lastPlayer
+    if(!wasFoul && !outtaBounds && !isCorner){
+      lastPlayer = activePlayer;}
   }
   //End pass method
 
-  
+
   //This method uses the Field class to decide who will get the ball
   public Player getTarget(int time, Player active, Player lastPlayer, Team other){
     field.lastVertZone = field.vertZone;//we need to save the last zone for the message
@@ -135,52 +139,70 @@ public class Team {
     if(field.vertZone == 3 && field.horiZone == 1){
       vertZoneArray.add(field.vertZone + 1);
     }
+    //If it's a corner you keep it in the same zone
+    if(isCorner){
+      vertZoneArray.clear();
+      vertZoneArray.add(3);
+    }
+    //If it was a corner you'll probably shoot
+    if(wasCorner){
+      for(int i = 0; i < 9; i++){
+        vertZoneArray.add(field.vertZone + 1);
+      }
+      wasCorner = false;
+    }
     field.vertZone = vertZoneArray.get((int)(Math.random() * vertZoneArray.size()));
     //this array is to pick the horizontal zone
     //horizontal gets kind of complicated because there's lots of special cases
+    int[] horiZoneArray = {};
     //first, if there's a goal or pass to the keeper, the ball goes to the middle automatically
     if(field.vertZone == 0 || field.vertZone == 4){
-      field.horiZone = 1;
+      horiZoneArray = new int[]{1};
+    }
+    //if it's a corner you'll probably center it
+    else if(isCorner){
+      isCorner = false;
+      wasCorner = true;
+      if(field.lastHoriZone == 0){
+        horiZoneArray = new int[]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2};
+      }
+      else{
+        horiZoneArray = new int[]{2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 0};
+      }
     }
     //if the ball is in the middle, it can safely go anywhere (but more likely to be passed out for tiki taka)
     else if(field.lastHoriZone == 1){
-      int[] horiZoneArray = {0, 0, 1, 2, 2};
-      field.horiZone = horiZoneArray[(int)(Math.random() * 5)];
+      horiZoneArray = new int[]{0, 0, 1, 2, 2};
     }
     //passes will be different depending on the forward motion of the ball
     //if the ball is passed back, you won't send it across the field
     else if(field.lastVertZone > field.vertZone){
       if(field.lastHoriZone == 0){
-        int[] horiZoneArray = {0, 0, 1, 1, 1};
-        field.horiZone = horiZoneArray[(int)(Math.random() * 5)];
+        horiZoneArray = new int[]{0, 0, 1, 1, 1};
       }
       else{
-        int[] horiZoneArray = {2, 2, 1, 1, 1};
-        field.horiZone = horiZoneArray[(int)(Math.random() * 5)];
+        horiZoneArray = new int[]{2, 2, 1, 1, 1};
       }
     }
     //if the ball doesn't go forward or backwards, you won't pass it to a player in the same zone (probably)
     else if(field.lastVertZone == field.vertZone){
       if(field.lastHoriZone == 0){
-        int[] horiZoneArray = {2, 2, 0, 1, 1, 1, 1};
-        field.horiZone = horiZoneArray[(int)(Math.random() * 7)];
+        horiZoneArray = new int[]{2, 2, 0, 1, 1, 1, 1};
       }
       else{
-        int[] horiZoneArray = {0, 0, 2, 1, 1, 1, 1};
-        field.horiZone = horiZoneArray[(int)(Math.random() * 7)];
+        horiZoneArray = new int[]{0, 0, 2, 1, 1, 1, 1};
       }
     }
     //Finally, if the ball goes forward, you could send it across but probably not
     else{
       if(field.lastHoriZone == 0){
-        int[] horiZoneArray = {0, 0, 0, 0, 1, 1, 1, 2};
-        field.horiZone = horiZoneArray[(int)(Math.random() * 6)];
+        horiZoneArray = new int[]{0, 0, 0, 0, 1, 1, 1, 2};
       }
       else{
-        int[] horiZoneArray = {2, 2, 2, 2, 1, 1, 1, 0};
-        field.horiZone = horiZoneArray[(int)(Math.random() * 6)];
+        horiZoneArray = new int[]{2, 2, 2, 2, 1, 1, 1, 0};
       }
     }
+    field.horiZone = horiZoneArray[(int)(Math.random() * horiZoneArray.length)];
     //End finding horiZone
     //kickoffs are always given to midfield
     if(time == 0 || time == 46 || (lastPlayer != null && lastPlayer.equals(goal)) || (time == 90 && overtime) || time == 106) {
@@ -211,7 +233,7 @@ public class Team {
   }
   //End getTarget method
 
-  
+
   public Player getPlayerTarget(Player active){
     //this method makes an ArrayList of possible targets and picks one to return
     //For testing purposes
@@ -239,7 +261,7 @@ public class Team {
   }
   //End getPlayerTarget method
 
-  
+
   public Player getDefender(Team other){
     //this method gets the defender based on the field location
     //Because it's set up for the other team, all zones must be reversed
@@ -262,7 +284,7 @@ public class Team {
   }
   //End getDefender method
 
-  
+
   //this method adds good players a few extra times to the targets list
   //Actually, what if players were added more based on zone(e.g. when passing to zone 3, you would want to pass to a good shooter)
   public ArrayList<Player> refineTargets(ArrayList<Player> targets, boolean defense){
@@ -318,10 +340,12 @@ public class Team {
   }//end refineTargets method
 
   //The substitution method
-  public void substitutions(int time, boolean fullSim){
+  //Returns the sub for the active player (if he exists)
+  public Player substitutions(int time, boolean fullSim){
+    Player rtrn = null;
     //you can't do substitutions in the first half, and you only get 5 subs
     if(time < 50 || subs == 5){
-      return;
+      return null;
     }
     //We need to sort the active squad from worst to best, so that the worst players get subbed out first
     //The goalie will always end up at index 0, so that makes it easy to skip him
@@ -338,10 +362,6 @@ public class Team {
         }
       }
     }
-    //For testing
-    /*for(Player p : tempSquad){
-      System.out.println(p + "" + p.getOvrlRating());
-    }*/
     //Now we go through the lists and see who's ready to get subbed out (skipping the goalie)
     for(int i = 1; i < tempSquad.length; i++){
       //for testing
@@ -360,12 +380,13 @@ public class Team {
           if(temp.hasBall()){
             substitutes[j].setBall(true);
             temp.setBall(false);
+            rtrn = substitutes[j];
           }
           squad[index] = substitutes[j];
           substitutes[j] = temp;
           subs++;
           if(fullSim){
-          System.out.println(abbr + " Substitution: #" + temp.getNumber() + " " + temp + " < - > #" + squad[index].getNumber() + " " + squad[index]);
+          System.out.println(abbr + " Substitution: #" + temp.getNumber() + " " + temp + " < - > #" + squad[index].getNumber() + " " + squad[index] + " (" + (5 - subs) + ")");
           }
           break;
         }
@@ -374,15 +395,7 @@ public class Team {
         break;
       }
     }
-    //For testing only
-    /*for(Player p: squad){
-      System.out.println(p);
-    }
-    System.out.println("Subs");
-    for(Player p: substitutes){
-      System.out.println(p);
-    }*/
-    
+    return rtrn;
   }
   //End substitutions method
 
@@ -430,8 +443,8 @@ public class Team {
       p.regainEnergy(time);
     }
   }
-  
-  
+
+
   //This method sets the team and all the players' ball to false (for halftime)
   public void setFalse(){
       ball = false;
@@ -466,6 +479,19 @@ public class Team {
   }
   public Field getField(){
     return field;
+  }
+  public Player getBestPasser(){
+    Player rtrn = squad[1];
+    for(int i = 2; i < squad.length; i++){
+      if(squad[i].getPassing() > rtrn.getPassing()){
+        rtrn = squad[i];
+      }
+      //in a tie you chose the worse shooter
+      else if(squad[i].getPassing() == rtrn.getPassing() && squad[i].getShooting() < rtrn.getShooting()){
+        rtrn = squad[i];
+      }
+    }
+    return rtrn;
   }
   //End getter methods
 
@@ -530,14 +556,14 @@ public class Team {
   }
 
   public String toString(){
-      String print = city + " " + mascot + "\n";
-      for(Player a : squad){
-          print += positions[a.getPosition()] + a.getNumber() + " " + a + "\n";
-      }
+    String print = city + " " + mascot + "\n";
+    for(Player a : squad){
+        print += positions[a.getPosition()] + a.getNumber() + " " + a + "\n";
+    }
     print += "Subs\n";
     for(Player a : substitutes){
       print += positions[a.getPosition()] + a.getNumber() + " " + a + "\n";
     }
-      return print;
+    return print;
   }
 }
