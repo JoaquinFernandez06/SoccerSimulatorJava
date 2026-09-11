@@ -1,6 +1,4 @@
 /*To do's for this Update:
-  - Add corner kicks (out of bounds in front zone and some keeper saves)
-    - Also occasionally on defensive interceptions in front zone
   - Fix pk method and foul method
   - Add post and crossbar hits (normal rebound shot)
   - Defenders can impact shots
@@ -36,7 +34,7 @@ public class Main {
     input.nextLine();
     System.out.print("Do you want to do a (f)ull sim or (q)uick sim? ");
     boolean fullSim = /*true;*/input.nextLine().equals("f");
-    int time = 0;// Time in minutes
+    int time = 109;// Time in minutes
     team2.setBall(true);// road team starts with ball
     team2.getSquad()[6].setBall(true);// center mid starts with ball
     System.out.println("Press enter to start match");
@@ -48,20 +46,15 @@ public class Main {
       if (team2.hasBall()) {
         team2.addPossession();//a team has possession every pass/shot they attempt
         team2.pass(team1, time, fullSim);
-        //print the field
-        if(fullSim){
-          printField(team1, team2);
-        }
-        time = additionalTime(time, team1, team2, fullSim);
       } else {
         team1.addPossession();//a team has possession every pass/shot they attempt
         team1.pass(team2, time, fullSim);
-        //print the field
-        if(fullSim){
-          printField(team1, team2);
-        }
-        time = additionalTime(time, team1, team2, fullSim);
       }
+      //print the field
+      if(fullSim){
+        printField(team1, team2);
+      }
+      time = additionalTime(time, team1, team2, fullSim);
       
       // Give it to home team for 2nd half kickoff
       if (time == 45) {
@@ -137,7 +130,9 @@ public class Main {
           }
           //print the field
           if(fullSim){
-          printField(team1, team2);}
+            printField(team1, team2);
+          }
+          time = additionalTime(time, team1, team2, fullSim);
           // Give it to home team for 2nd half kickoff
           if (time == 105) {
             input.nextLine();
@@ -163,6 +158,13 @@ public class Main {
     //Penalty shootout
     if(team1.getScore() == team2.getScore()){
         System.out.println("End of OT");
+        // Print the scoreboard
+        System.out.println(team1.getAbbr() + " " + team1.getScore() + ":" + team2.getScore() + " " + team2.getAbbr());
+        // Print goals
+        System.out.println("Goals:");
+        for (String s : Team.goals) {
+          System.out.println(s);
+        }
         System.out.println("Your teams are still tied. Do you want to do a penalty shootout? (y/n)");
         if(input.nextLine().toLowerCase().substring(0, 1).equals("y")){
             pKShootout(team1, team2, true);

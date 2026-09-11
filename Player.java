@@ -228,7 +228,7 @@ public class Player {
         if(field.vertZone == 3 && field.horiZone == 1){
             if(fullSim){
               System.out.println("penalty!");
-              input.nextLine();}
+            }
             Player sub = receiver.foulConsequences(defender, false, fullSim, hisTeam, other, time);
             if(sub !=  null){receiver = sub;}
             hisTeam.ifGoal(receiver.pK(other.getSquad()[0], fullSim, true, hisTeam, other, time), fullSim, other, time, receiver, true);
@@ -386,6 +386,8 @@ public class Player {
       goalSides.add(2);
       goalSides.add(0);
       goalSides.add(2);
+      goalSides.add(0);
+      goalSides.add(2);
       //because we add left and right, players are much more likely to shoot to a side then up the middle
     }
     for(int i = 0; i < 10 - shooting; i++){
@@ -400,6 +402,10 @@ public class Player {
     //the low/high ratio should be more balanced
     for(int i = 0; i < shooting; i++){
       goalHeights.add(1);
+      //if it's up the middle it's more likely to go up
+      if(goalSide == 1){
+        goalHeights.add(1);
+      }
     }
     for(int i = 0; i < 11 - shooting; i++){
       goalHeights.add(0);
@@ -411,26 +417,19 @@ public class Player {
     String[] sideMessage = {"left", "middle", "right"};
     String[] heightMessage = {"bottom", "top"};
     //difficulty multiplier increases chance keeper misses
-    int diffChange;
-    if(gK.getDefending() >= shooting){
-        diffChange = (shooting - gK.getDefending()) / shotDifficulty;
-    }
-    else{
-        diffChange = (shooting - gK.getDefending()) * shotDifficulty;
-    }
     //Based on shooting skill and the keeper's blocking skill, the keeper is more or less likely to go the right direction
     int keeperAdvantage = (gK.getDefending() - shooting)/2;
     //it's mostly 50/50 though
     int keeperSide;
-    int keeperSideDeterminer = (int)(Math.random() * 35);
-    if(keeperSideDeterminer < 17 + keeperAdvantage){
+    int keeperSideDeterminer = (int)(Math.random() * 50);
+    if(keeperSideDeterminer > 25 - keeperAdvantage){
         keeperSide = goalSide;
     }
-    else if(keeperSideDeterminer < 18 + keeperAdvantage){
+    else if(keeperSideDeterminer > 26 - keeperAdvantage){
         keeperSide = 1;
     }
     else{
-        keeperSide = Math.abs(goalSide - 2);//the wrong way
+        keeperSide = 2 - goalSide;//the wrong way
     }
     if(fullSim){
     input.nextLine();
@@ -445,20 +444,22 @@ public class Player {
     //Based on shot difficulty, the keeper is more or less likely to block it (if he goes the right direction)
     if(keeperSide == goalSide){
         //Default goal if the goalie guesses right is low chance
-        goalChance = 47 - diffChange;
+        goalChance = 45 - (shotDifficulty * (shooting / 4));
     }
     else if(keeperSide == 1){
         //if the keeper stays in the middle, he has a better chance of saving then if he goes the wrong way
-        goalChance = 5 - diffChange;
+        goalChance = 5 - (shotDifficulty * (shooting / 4));
     }
     else if(keeperSide != goalSide){
         //if the keeper goes the wrong way, it's near impossible he saves it
-        goalChance = 0 - diffChange;
+        goalChance = 0 - (shotDifficulty * (shooting / 4));
     }
     int keeperSave = (int)(Math.random() * 50);
+    if(fullSim){
+      input.nextLine();
+    }
     if(keeperSave <= goalChance){
       if(fullSim){
-        input.nextLine();
         System.out.println("and he saves it! No goal!");
       }
       if(inGame){
@@ -478,7 +479,7 @@ public class Player {
       if(fullSim){
         System.out.print(gK.getLName() + " misses it ");
       }
-      int missChance = 13 + (shooting - shotDifficulty * 2);
+      int missChance = 15 + (shooting - shotDifficulty * 2);
       int hitOrMiss = (int)(Math.random() * 20);
       if(hitOrMiss < missChance || (goalSide == 1 && goalHeight == 0)){
         if(fullSim){
