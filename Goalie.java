@@ -4,7 +4,7 @@ public class Goalie extends Player{
     //the abbreviated constructor that the team class uses
     public Goalie(String fName, String lName, int number){
         super(fName, lName, number, 1);
-        position = 1;
+        position = 0;
         zone = -1;
     }
 

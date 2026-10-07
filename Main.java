@@ -1,13 +1,11 @@
 /*To do's for this Update:
-  - Fix pk method and foul method
-  - Add post and crossbar hits (normal rebound shot)
   - Defenders can impact shots
   - Expand role of stars
-  - Player location tracking?
+  - Player location tracking? (Probably impossible/insanely difficult)
   - Run many tests to check randomness and tweak as necessary
  */
 
-//SoccerSimulator 1.9 - The Beautiful Game Update: multiple small updates to finish off simulating a full game*/
+//SoccerSimulator 1.9 - The Beautiful Game Update: many small updates to finish off simulating a full game*/
 import java.util.*;
 
 public class Main {
@@ -34,7 +32,7 @@ public class Main {
     input.nextLine();
     System.out.print("Do you want to do a (f)ull sim or (q)uick sim? ");
     boolean fullSim = /*true;*/input.nextLine().equals("f");
-    int time = 109;// Time in minutes
+    int time = 0;// Time in minutes
     team2.setBall(true);// road team starts with ball
     team2.getSquad()[6].setBall(true);// center mid starts with ball
     System.out.println("Press enter to start match");

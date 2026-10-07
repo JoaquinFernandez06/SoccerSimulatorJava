@@ -89,7 +89,27 @@ public class Team {
       return;
     }
     //End shooting if statement
-
+    //If the "receiver" is the same as the passer, he dribbles
+    if(receiver.equals(activePlayer)){
+      //Dribbling succeeds easier but you have to avoid two defenders
+      Player defender2 = getDefender(other);
+      while(defender.equals(defender2)){
+        defender2 = getDefender(other);
+      }
+      if(!activePlayer.dribble(defender, defender2, fullSim, field, this, other, time)){
+        ball = false;
+        other.setBall(true);
+        other.addBlock();
+        other.setVertZone(4 - field.vertZone);
+        other.setHoriZone(2 - field.horiZone);
+        return;
+      }
+      else{
+        //TODO: Add dribble stat here
+        return;
+      }
+    }
+    //End dribbling if statement
     if(!activePlayer.pass(receiver, time, lastPlayer, field, defender, fullSim, outtaBounds, this, other)){
       ball = false;
       other.setBall(true);
@@ -124,13 +144,9 @@ public class Team {
     //this array is to pick the vertical zone(moving the ball forward has priority)
     //it's an arraylist so that things can be added later
     ArrayList<Integer> vertZoneArray = new ArrayList<Integer>();
-    vertZoneArray.add(field.vertZone);
-    vertZoneArray.add(field.vertZone);
-    vertZoneArray.add(field.vertZone);
-    vertZoneArray.add(field.vertZone);
+    for(int i = 0; i < 4; i++){vertZoneArray.add(field.vertZone);}
     vertZoneArray.add(field.vertZone - 1);
-    for(int i = 0; i < 7; i++){
-    vertZoneArray.add(field.vertZone + 1);}
+    for(int i = 0; i < 7; i++){vertZoneArray.add(field.vertZone + 1);}
     //better shooters are more likely to shoot
     if(field.vertZone == 3 && active.getShooting() > 8){
       vertZoneArray.add(field.vertZone + 1);
@@ -187,10 +203,10 @@ public class Team {
     //if the ball doesn't go forward or backwards, you won't pass it to a player in the same zone (probably)
     else if(field.lastVertZone == field.vertZone){
       if(field.lastHoriZone == 0){
-        horiZoneArray = new int[]{2, 2, 0, 1, 1, 1, 1};
+        horiZoneArray = new int[]{2, 2, 2, 0, 1, 1, 1, 1, 1};
       }
       else{
-        horiZoneArray = new int[]{0, 0, 2, 1, 1, 1, 1};
+        horiZoneArray = new int[]{0, 0, 0, 2, 1, 1, 1, 1, 1};
       }
     }
     //Finally, if the ball goes forward, you could send it across but probably not
@@ -241,7 +257,7 @@ public class Team {
     System.out.println("Vertzone = " +field.vertZone);*/
     ArrayList<Player> targets = new ArrayList<Player>();
     for(Player p : squad){
-      if(!p.getLName().endsWith("(R)")/*this is necessary only bc of red cards*/ && p.getSide() == field.horiZone || p.getSide() == field.horiZone - 1 || p.getSide() == field.horiZone + 1){
+      if(!p.getLName().endsWith("(R)")/*red cards*/ && p.getSide() == field.horiZone || p.getSide() == field.horiZone - 1 || p.getSide() == field.horiZone + 1){
         //the first check is if the player is on, or close to, the same side as the ball, then if they're in the right vertzone
         if(p.getPosition() != 0 && (p.getPosition() == field.vertZone || p.getPosition() == field.vertZone - 1 || p.getPosition() == field.vertZone + 1)){
           targets.add(p);
@@ -251,7 +267,9 @@ public class Team {
     //Then we refine the targets based on skill and location
     targets = refineTargets(targets, false);
     Player rtrn = targets.get((int)(Math.random() * targets.size()));
-    while((active != null && rtrn.equals(active)) || (rtrn.getLName().endsWith("(R)"))){//make sure no one passes to themself or to red-carded players
+    //Make sure no one passes to red card players
+    //Players can pass to themselves to dribble but only to move forward and not two zones sideways
+    while((active != null && rtrn.equals(active) && (field.vertZone <= field.lastVertZone || Math.abs(field.horiZone - field.lastHoriZone) == 2 || outtaBounds || active.getPosition() == 0 || wasFoul)) || (rtrn.getLName().endsWith("(R)"))){
       rtrn = targets.get((int)(Math.random() * targets.size()));
     }
     //For testing only

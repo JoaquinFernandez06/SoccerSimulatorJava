@@ -257,104 +257,113 @@ public class Player {
       return true;
     }
   }
-    //End pass method
-
+  //End pass method
   
-    //The method for players to score
-    public boolean shoot(Team other, Player lastPlayer, Field field, Team hisTeam, boolean fullSim, int time){//we need the player's team in here to update its stats
-      Scanner input = new Scanner(System.in);
-      recoveredByTeammate = false;
-      //Add a shot to their counter
-      shots++;
-      //Add a shot to the team stats
-      hisTeam.addShot();
+  //The method for players to score
+  public boolean shoot(Team other, Player lastPlayer, Field field, Team hisTeam, boolean fullSim, int time){//we need the player's team in here to update its stats
+    Scanner input = new Scanner(System.in);
+    recoveredByTeammate = false;
+    //Add a shot to their counter
+    shots++;
+    //Add a shot to the team stats
+    hisTeam.addShot();
+    if(fullSim){
+      System.out.print(lName + " shoots...");
+      input.nextLine();
+    }
+    //The first int we need is if the shot is on target, which is impacted by the shooting skill
+    int onTarget = 10 + (shooting - 6);
+    if(field.horiZone == 1){//shooting is easier from the center
+      onTarget += 5;
+    }
+    //if the shot is on target, the goalie comes into play
+    int targeting = (int)(Math.random() * 30);
+    if(targeting < onTarget){
+      //add a shot on target to their counter and team stats
+      sOT++;
+      hisTeam.addSOT();
       if(fullSim){
-        System.out.print(lName + " shoots...");
+        System.out.print("It's on target and... ");
         input.nextLine();
       }
-      //The first int we need is if the shot is on target, which is impacted by the shooting skill
-      int onTarget = 10 + (shooting - 6);
-      if(field.horiZone == 1){//shooting is easier from the center
-        onTarget += 5;
-      }
-      //if the shot is on target, the goalie comes into play
-      if((int)(Math.random() * 30) < onTarget){
-        //add a shot on target to their counter and team stats
-        sOT++;
-        hisTeam.addSOT();
+      //now we see if the keeper saves it, which is impacted by goalie's defense as well as the shooting skill
+      int advantage = shooting - other.getSquad()[0].getDefending();
+      int goalChance = 10 + advantage;//default goal is 33%
+      //this is the "die roll" that is compared to the goalChance to see if there's a goal
+      int dieRoll = (int)(Math.random() * 30);
+      
+      //if it's a goal
+      if(dieRoll < goalChance){
         if(fullSim){
-          System.out.print("It's on target and... ");
-          input.nextLine();
+          System.out.println("GOOOOOOOOOOL!!!!!!! By " + lName);
         }
-        //now we see if the keeper saves it, which is impacted by goalie's defense as well as the shooting skill
-        int advantage = shooting - other.getSquad()[0].getDefending();
-        int goalChance = 10 + advantage;//default goal is 33%
-        //this is the "die roll" that is compared to the goalChance to see if there's a goal
-        int dieRoll = (int)(Math.random() * 30);
+        //If the last player is on the same team as the scorer, they get credited with an assist
+        if(lastPlayer != null && !lastPlayer.equals(this) && lastPlayer.getTeam().equals(team)){
+          if(fullSim){
+            System.out.println("With the assist by " + lastPlayer.getLName());
+          }
+          lastPlayer.addAssist();
+          hisTeam.addAssist();
+        }
+        //Add a goal to their statline
+        goals++;
+        ball = false;
+        return true;
+      }
         
-        //if it's a goal
-        if(dieRoll < goalChance){
-          if(fullSim){
-            System.out.println("GOOOOOOOOOOL!!!!!!! By " + lName);
-          }
-          //If the last player is on the same team as the scorer, they get credited with an assist
-          if(lastPlayer != null && !lastPlayer.equals(this) && lastPlayer.getTeam().equals(team)){
-            if(fullSim){
-              System.out.println("With the assist by " + lastPlayer.getLName());
-            }
-            lastPlayer.addAssist();
-            hisTeam.addAssist();
-          }
-          //Add a goal to their statline
-          goals++;
-          ball = false;
-          return true;
+      //if a shot on target is not a goal, either the keeper scoops it up or hits it away where another player gets it
+      //better goalies get a lower goalChance, increasing the chance of scooping it up
+      else if(dieRoll < 18){
+        //The keeper gets a save
+        other.getSquad()[0].addBlock();
+        if(fullSim){
+          System.out.println("Saved! By " + other.getSquad()[0]);
         }
-          
-        //if a shot on target is not a goal, either the keeper scoops it up or hits it away where another player gets it
-        //better goalies get a lower goalChance, increasing the chance of scooping it up
-        else if(dieRoll < 18){
-          //The keeper gets a save
-          other.getSquad()[0].addBlock();
-          if(fullSim){
-            System.out.println("Saved! By " + other.getSquad()[0]);
-          }
-          ball = false;
-          other.getSquad()[0].setBall(true);//keeper gets the ball
-          other.setVertZone(0);
-          other.setHoriZone(1);
-          hisTeam.substitutions(time, fullSim);
-          other.substitutions(time, fullSim);
-          return false;
+        ball = false;
+        other.getSquad()[0].setBall(true);//keeper gets the ball
+        other.setVertZone(0);
+        other.setHoriZone(1);
+        hisTeam.substitutions(time, fullSim);
+        other.substitutions(time, fullSim);
+        return false;
+      }
+      //otherwise the ball is gotten by another player or is a corner kick (25% chance of corner)
+      else{
+        if(fullSim){
+          System.out.print(other.getSquad()[0].getLName() + " hits it away");
         }
-        //otherwise the ball is gotten by another player or is a corner kick (25% chance of corner)
+        if(Math.random() < 0.25){
+          Team.isCorner = true;
+          setBall(false);
+          hisTeam.getBestPasser().setBall(true);
+          hisTeam.setVertZone(3);
+          hisTeam.setHoriZone(2 * (int)(Math.random() * 2));
+          other.setHoriZone(2 - side);
+          other.setVertZone(1);
+          recoveredByTeammate = true;
+          if(fullSim){
+          System.out.println(" but it goes out of bounds for a corner!");}
+        }
         else{
-          if(fullSim){
-            System.out.print(other.getSquad()[0].getLName() + " hits it away");
-          }
-          if(Math.random() < 0.25){
-            Team.isCorner = true;
-            setBall(false);
-            hisTeam.getBestPasser().setBall(true);
-            hisTeam.setVertZone(3);
-            hisTeam.setHoriZone(2 * (int)(Math.random() * 2));
-            other.setHoriZone(2 - side);
-            other.setVertZone(1);
-            recoveredByTeammate = true;
-            if(fullSim){
-            System.out.println(" but it goes out of bounds for a corner!");}
-          }
-          else{
-            //Rebounds pick an offensive player to try and get it and then a defender "covering him" that also tries to get it (similar to pass)
-            if(fullSim){System.out.println("!");}
-            getRebound(fullSim, hisTeam, other);
-          }
-          //The keeper gets a save
-          other.getSquad()[0].addBlock();
-          return false;
+          //Rebounds pick an offensive player to try and get it and then a defender "covering him" that also tries to get it (similar to pass)
+          if(fullSim){System.out.println("!");}
+          getRebound(fullSim, hisTeam, other);
         }
-      }//end on target if statement
-      //if the shot is not on target, the goalie gets it (we'll worry about post hits later)
+        //The keeper gets a save
+        other.getSquad()[0].addBlock();
+        return false;
+      }
+    }//end on target if statement
+    //if the shot is not on target, the goalie gets it or it's a post hit
+    //Rebound (10% of shots)
+    if(targeting <= onTarget + 2){
+      if(fullSim){
+        System.out.println("And the ball bounces off the " + (Math.random() < 0.5 ? "crossbar! " : "post! "));
+      }
+      getRebound(fullSim, hisTeam, other);
+    }
+    //Goal Kick
+    else{
       ball = false;
       if(fullSim){
         System.out.println("And he misses it! The ball goes to " + other.getSquad()[0] + " for the goal kick");
@@ -366,9 +375,66 @@ public class Player {
       other.setBall(true);
       other.setVertZone(0);
       other.setHoriZone(1);
-      return false;  
     }
-    //End shoot method
+    return false;  
+  }
+  //End shoot method
+
+  //The dribble method
+  public boolean dribble(Player d1, Player d2, boolean fullSim, Field field, Team hisTeam, Team otherTeam, int time){
+    int adv1, adv2;
+    //"Passing" is interpreted more as "technique", so we use it for dribbling
+    adv1 = passing - d1.getDefending();
+    adv2 = passing - d2.getDefending();
+    int chance1 = 23 + adv1;//Default chance is 76% (23/30)
+    int chance2 = 23 + adv2;
+    //Printing movement
+    if(fullSim){
+      System.out.print(this + " dribbles it up the ");
+      if(field.horiZone != 1){
+        System.out.print("side");
+      }
+      else{
+        System.out.print("middle");
+      }
+    }
+    boolean successful = true;
+    Player defender = null;
+    int complete1 = (int)(Math.random() * 30);
+    int complete2 = (int)(Math.random() * 30);
+    int complete = 0;
+    //Dribble past the first defender
+    if(complete1 > chance1){
+      successful = false;
+      defender = d1;
+      complete = complete1;
+    }
+    //Dribble past the second defender
+    else if(complete2 > chance2){
+      successful = false;
+      defender = d2;
+      complete = complete2;
+    }
+    //If it failed
+    if(!successful){
+      ball = false;
+      defender.setBall(true);
+      defender.addBlock();
+      if(complete == 22){
+        if(fullSim){System.out.println(" but he's fouled by " + defender + " and the ref doesn't catch it!");}
+        foulConsequences(defender, true, fullSim, hisTeam, otherTeam, time);
+      }
+      else if(complete < 22 + (defender.getDefending() / 3)){
+        if(fullSim){System.out.println(" but " + defender + " gets a clean tackle on him and steals the ball!");}
+        foulConsequences(defender, true, fullSim, hisTeam, otherTeam, time);
+      }
+      else if(fullSim){System.out.println(" but it's stolen by " + defender);}
+      return false;
+    }
+    if(fullSim){System.out.println();}
+    //TODO: Track dribble stat?
+    return true;
+  }
 
   //The penalty kick method
   public boolean pK(Player gK, boolean fullSim, boolean inGame/*if the pk isn't part of a shootout*/, Team hisTeam, Team other, int time){
@@ -468,6 +534,7 @@ public class Player {
         //The player gets a SOT
         sOT++;
         ball = false;
+        hisTeam.setBall(false);
         other.getSquad()[0].setBall(true);//keeper gets the ball
         other.setVertZone(0);
         other.setHoriZone(1);
@@ -499,6 +566,7 @@ public class Player {
         }
         //If we're in a game somebody needs to get the rebound
         if(inGame){
+          hisTeam.setBall(false);
           getRebound(fullSim, hisTeam, other);
           return false;
         }}
@@ -509,6 +577,8 @@ public class Player {
         }
         if(inGame){
         ball = false;
+        hisTeam.setBall(false);
+        other.setBall(true);
         other.getSquad()[0].setBall(true);//keeper gets the ball
         other.setVertZone(0);
         other.setHoriZone(1);
@@ -544,6 +614,7 @@ public class Player {
         System.out.println("But it's recovered by " + lName + " again!");
       }
       recoveredByTeammate = true;
+      hisTeam.setBall(true);
       //lastPlayer = null;
       //return false;
     }
@@ -556,6 +627,7 @@ public class Player {
       recoveredByTeammate = true;
       setBall(false);
       recoverer.setBall(true);
+      hisTeam.setBall(true);
       //return false;
     }
     //a defender gets it
@@ -565,6 +637,7 @@ public class Player {
       }
       setBall(false);
       recoverer.setBall(true);
+      other.setBall(true);
       other.setVertZone(1);
       other.setHoriZone(side);
       //return false;
@@ -674,7 +747,7 @@ public class Player {
   public Player foulConsequences(Player fouler, boolean wasClean, boolean fullSim, Team team1, Team team2, int time){
     Scanner input = new Scanner(System.in);
     //Injury yea or nay (necessary for card)
-    int[] damages = {1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 7, 8, 9, 10, 10, 11, 12, 15, 20, 25, 25, 27, 30, 30, 35, 40, 45, 50, 55, 60};//35
+    int[] damages = {1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 7, 8, 9, 10, 10, 11, 12, 15, 20, 25, 25, 27, 30, 30, 35, 40, 45, 50, 55, 60};//45
     int damagePicker = (int)(Math.random() *  damages.length);
     //System.out.println(damagePicker);
     if(wasClean){
@@ -700,15 +773,15 @@ public class Player {
     else if(damages[damagePicker] >= 30){
       if(fullSim){
         input.nextLine();
-        String[] prints = {" is struggling to rise", " doesn't look too great", " looks a bit shaken up", " is looking for a card"};
-        System.out.println(lName + prints[(int)(Math.random() * 4)]);
+        String[] prints = {" is struggling to rise", " doesn't look too great", " looks a bit shaken up", " is looking for a card", " is rolling on the ground"};
+        System.out.println(lName + prints[(int)(Math.random() * 5)]);
       }
       lName += "**";
     }
     else if(damages[damagePicker] >= 11){
       if(fullSim){
         input.nextLine();
-        String[] prints = {" looks a bit shaken up", " is looking for a card", " gets to his feet wincing", " doesn't look too bad"};
+        String[] prints = {" looks a bit shaken up", " is looking for a card", " gets to his feet wincing", " is rolling on the ground"};
         System.out.println(lName + prints[(int)(Math.random() * 4)]);
       }
       lName += "*";
