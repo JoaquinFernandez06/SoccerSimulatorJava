@@ -1,28 +1,29 @@
 public class ASTCaballeros extends four33{
     public ASTCaballeros(){
+      //This team is really good
       city = "Aston";
       mascot = "Caballeros";
       abbr = "AST";
       //(first, last, #, city, defending, passing, shooting)
       gk.fillOut("Jarod", "Romijners", 6, city, 10, 10, 0, 0);
       cb1.fillOut("Rodolfo", "Marchioni", 8, city, 10, 9, 6, 6);
-      cb2.fillOut("Tommy", "Akay", 11, city, 9, 8, 6, 8);
-      lb.fillOut("Zack", "Garrastazu", 2, city, 9, 9, 8, 6);
+      cb2.fillOut("Tommy", "Akay", 11, city, 10, 8, 6, 8);
+      lb.fillOut("Zack", "Garrastazu", 2, city, 10, 9, 8, 6);
       rb.fillOut("Reynaud", "Florenz", 10, city, 10, 10, 9, 8);
-      cm.fillOut("Nicolas", "Fortune", 17, city, 5, 9, 5, 1);
-      lm.fillOut("Gregor", "Milanski", 8, city, 8, 9, 8, 3);
-      rm.fillOut("Kenyon", "Webster", 7, city, 7, 10, 10, 4);
-      lf.fillOut("Rohan", "Jain", 19, city, 3, 4, 10, 1);
-      rf.fillOut("Dan", "Passerine", 9, city, 2, 8, 9, 10);
-      cf.fillOut("Lamar", "Jansingh", 21, city, 2, 6, 10, 7);
+      cm.fillOut("Nicolas", "Fortune", 17, city, 7, 10, 7, 5);
+      lm.fillOut("Gregor", "Milanski", 8, city, 8, 9, 8, 5);
+      rm.fillOut("Kenyon", "Webster", 7, city, 7, 10, 10, 5);
+      lf.fillOut("Rohan", "Jain", 19, city, 4, 6, 10, 5);
+      rf.fillOut("Dan", "Passerine", 9, city, 5, 8, 10, 10);
+      cf.fillOut("Lamar", "Jansingh", 21, city, 2, 8, 10, 7);
       //Subs can be saved in the comments for easy replacement
       //gk.fillOut("Tyr", "Jundt", 30, city, 9, 4, 0);
       d1.fillOut("Marcus", "Rainier", 1, city, 10, 5, 3, 9);
       d2.fillOut("Ramesha", "Serafin", 3, city, 9, 7, 2, 9);
-      d3.fillOut("Julio", "Vinicios", 12, city, 4, 2, 1, 10);
-      m1.fillOut("Silvio", "Marzio", 29, city, 2, 6, 6, 9);
-      m2.fillOut("Ariel", "Rudowski", 4, city, 3, 8, 3, 3);
-      f1.fillOut("Alberto", "Morani", 20, city, 6, 7, 8, 1);
-      f2.fillOut("Mario", "Rijnders", 5, city, 3, 6, 9, 4);
+      d3.fillOut("Julio", "Vinicios", 12, city, 8, 2, 1, 10);
+      m1.fillOut("Silvio", "Marzio", 29, city, 5, 8, 6, 9);
+      m2.fillOut("Ariel", "Rudowski", 4, city, 5, 8, 5, 3);
+      f1.fillOut("Alberto", "Morani", 20, city, 6, 7, 10, 3);
+      f2.fillOut("Mario", "Rijnders", 5, city, 3, 6, 10, 4);
     }
 }

@@ -1,7 +1,4 @@
 /*To do's for this Update:
-  - Defenders can impact shots
-  - Expand role of stars
-  - Player location tracking? (Probably impossible/insanely difficult)
   - Run many tests to check randomness and tweak as necessary
  */
 
@@ -12,9 +9,8 @@ public class Main {
   public static void main(String[] args) {
     Scanner input = new Scanner(System.in);
     // get all the teams together
-    Team[] teams = new Team[] { /*new Arg2022(), new Fra2022(),*/ new SantiagoGrizzlies(), new LVChippers(), new LAR5280s(),
-        new LombardTB(), new MCRavens(), new ASTCaballeros(), new QUIWolverines(), new NLFC(), new NADutchmen(),
-        new KEAKings() };
+    Team[] teams = new Team[] {new SantiagoGrizzlies(), new LVChippers(), new LAR5280s(), new LombardTB(), new MCRavens(), 
+      new ASTCaballeros(), new QUIWolverines(), new NLFC(), new NADutchmen(), new KEAKings(), new NewYorkTitans(), new FresnoFizzles() };
 
     // Print out the teams
     for (int i = 1; i <= teams.length; i++) {
@@ -31,7 +27,7 @@ public class Main {
     System.out.println(team2);
     input.nextLine();
     System.out.print("Do you want to do a (f)ull sim or (q)uick sim? ");
-    boolean fullSim = /*true;*/input.nextLine().equals("f");
+    boolean fullSim = input.nextLine().equals("f");
     int time = 0;// Time in minutes
     team2.setBall(true);// road team starts with ball
     team2.getSquad()[6].setBall(true);// center mid starts with ball

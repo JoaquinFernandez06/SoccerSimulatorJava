@@ -1,5 +1,6 @@
 public class LAR5280s extends four42{
     public LAR5280s(){
+      //Second worst team
       city = "Larimer";
       mascot = "5280s";
       abbr = "LAR";

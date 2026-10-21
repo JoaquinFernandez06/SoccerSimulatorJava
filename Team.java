@@ -57,7 +57,10 @@ public class Team {
   int sOTs = 0;
   int gols = 0;
   int assists = 0;
-  int passes = 0;
+  int passAttempt = 0;
+  int passComplete = 0;
+  int dribbleAttempt = 0;
+  int dribbleComplete = 0;
   int blocks = 0;
   int fouls = 0;
   int tackles = 0;
@@ -82,19 +85,20 @@ public class Team {
     }
     activePlayer.loseEnergy(time, fullSim, true, false, 0);
     Player receiver = getTarget(time, activePlayer, lastPlayer, other);
-    Player defender = getDefender(other);
+    Player defender = other.getDefender();
     //If the "receiver" is "goal", we use the shoot method
     if(receiver.equals(goal)){
-      ifGoal(activePlayer.shoot(other, lastPlayer, field, this, fullSim, time), fullSim, other, time, activePlayer, false);
+      ifGoal(activePlayer.shoot(other, lastPlayer, defender, field, this, fullSim, time), fullSim, other, time, activePlayer, false);
       return;
     }
     //End shooting if statement
     //If the "receiver" is the same as the passer, he dribbles
     if(receiver.equals(activePlayer)){
+      dribbleAttempt++;
       //Dribbling succeeds easier but you have to avoid two defenders
-      Player defender2 = getDefender(other);
+      Player defender2 = other.getDefender();
       while(defender.equals(defender2)){
-        defender2 = getDefender(other);
+        defender2 = other.getDefender();
       }
       if(!activePlayer.dribble(defender, defender2, fullSim, field, this, other, time)){
         ball = false;
@@ -105,11 +109,12 @@ public class Team {
         return;
       }
       else{
-        //TODO: Add dribble stat here
+        dribbleComplete++;
         return;
       }
     }
     //End dribbling if statement
+    passAttempt++;
     if(!activePlayer.pass(receiver, time, lastPlayer, field, defender, fullSim, outtaBounds, this, other)){
       ball = false;
       other.setBall(true);
@@ -127,7 +132,7 @@ public class Team {
     }
     else{
       if(!outtaBounds && !isCorner){
-        addPass();
+        passComplete++;
       }
     }
     //update the lastPlayer
@@ -280,23 +285,23 @@ public class Team {
   //End getPlayerTarget method
 
 
-  public Player getDefender(Team other){
+  public Player getDefender(){
     //this method gets the defender based on the field location
     //Because it's set up for the other team, all zones must be reversed
-    if(field.vertZone == 0 || field.vertZone == 4){//if it's a pass to the keeper or a shot
+    if(field.vertZone == 4){//if it's a pass to the keeper or a shot
       return null;
     }
     ArrayList<Player> targets = new ArrayList<Player>();
-    for(Player p : other.squad){
-      if(p.getSide() == (2 - field.horiZone) || p.getSide() == (2 - field.horiZone) - 1 || p.getSide() == (2 - field.horiZone) + 1){
+    for(Player p : squad){
+      if(p.getSide() == field.horiZone || p.getSide() == field.horiZone - 1 || p.getSide() == field.horiZone + 1){
         //the first check is if the player is on, or close to, the same side as the ball
-        if(p.getPosition() != 0 && (p.getPosition() == (4 - field.vertZone) || p.getPosition() == (4 - field.vertZone) - 1 || p.getPosition() == (4 - field.vertZone) + 1)){
+        if(p.getPosition() != 0 && (p.getPosition() == field.vertZone || p.getPosition() == field.vertZone - 1 || p.getPosition() == field.vertZone + 1)){
           targets.add(p);
         }
       }
     }
     //Then we refine the targets based on skill and location
-    targets = other.refineTargets(targets, true);
+    targets = refineTargets(targets, true);
     Player rtrn = targets.get((int)(Math.random() * targets.size()));
     return rtrn;
   }
@@ -321,8 +326,8 @@ public class Team {
     }
     if(!defense && field.vertZone == 2){//in midfield, you want better passers getting the ball
       for(Player p : squad){
-        if(p.getPassing() > 8 && Math.abs(p.getSide() - field.horiZone) < 2){
-          for(int j = 0; j < p.getPassing() - 7; j++){
+        if(p.getTechnique() > 8 && Math.abs(p.getSide() - field.horiZone) < 2){
+          for(int j = 0; j < p.getTechnique() - 7; j++){
           targets.add(p);
           }}}}
     else if(!defense && field.vertZone == 3){
@@ -331,7 +336,8 @@ public class Team {
         if(p.getShooting() > 7 && Math.abs(p.getSide() - field.horiZone) < 2){
           for(int j = 0; j < p.getShooting() - 7; j++){
           targets.add(p);
-          }}}}
+          }}
+      }}
     //We also use this method to pick defenders, and you want better defenders playing defense more (but not forwards)
     else if(defense && field.vertZone == 1){
       for(Player p : squad){
@@ -345,6 +351,7 @@ public class Team {
       if(p.getOvrlRating() >= 30 && Math.abs(p.getSide() - field.horiZone) < 2){
         targets.add(p);
         if(p.getOvrlRating() >= 35 && Math.abs(p.getSide() - field.horiZone) < 2){
+          targets.add(p);
           targets.add(p);}}}
 
     //Make sure the keeper doesn't get added
@@ -361,8 +368,8 @@ public class Team {
   //Returns the sub for the active player (if he exists)
   public Player substitutions(int time, boolean fullSim){
     Player rtrn = null;
-    //you can't do substitutions in the first half, and you only get 5 subs
-    if(time < 50 || subs == 5){
+    //you can't do substitutions in the first half, you wouldn't do substitutions at the very end, and you only get 5 subs
+    if(time < 50 || subs == 5 || (time > 86 && time <= 90)){
       return null;
     }
     //We need to sort the active squad from worst to best, so that the worst players get subbed out first
@@ -501,11 +508,11 @@ public class Team {
   public Player getBestPasser(){
     Player rtrn = squad[1];
     for(int i = 2; i < squad.length; i++){
-      if(squad[i].getPassing() > rtrn.getPassing()){
+      if(squad[i].getTechnique() > rtrn.getTechnique()){
         rtrn = squad[i];
       }
       //in a tie you chose the worse shooter
-      else if(squad[i].getPassing() == rtrn.getPassing() && squad[i].getShooting() < rtrn.getShooting()){
+      else if(squad[i].getTechnique() == rtrn.getTechnique() && squad[i].getShooting() < rtrn.getShooting()){
         rtrn = squad[i];
       }
     }
@@ -538,9 +545,6 @@ public class Team {
   public void addAssist(){
     assists++;
   }
-  public void addPass(){
-    passes++;
-  }
   public void addBlock(){
     blocks++;
   }
@@ -561,8 +565,12 @@ public class Team {
   }
   //This method prints out all player's statlines
   public String teamStats(int time){
-    String print = "(Player/Team): Shots, SOTs, Goals, Assists, Passes, Blocks/Saves, Fouls/Tackles, Possession/Energy\n";
-    print += city + " " + mascot + ": " + shots + ", " + sOTs + ", " + gols + ", " + assists + ", " + passes + ", " + blocks + ", " + fouls + "/" + tackles + ", " + (int)(((double)possession / time) * 100.0 + 0.5) + "%\n";
+    String print = "(Player/Team): Shots, SOTs, Goals, Assists, Passing, Dribbling, Blocks/Saves, Fouls/Tackles, Possession/Energy\n";
+    String passing = passComplete + "/" + passAttempt;
+    String dribbling = dribbleComplete + "/" + dribbleAttempt;
+    print += city + " " + mascot + ": " + shots + ", " + sOTs + ", " + gols + ", " + assists + 
+    ", " + passing + ", " + dribbling + ", " + blocks + ", " + fouls + "/" + tackles + ", " + 
+    (int)(((double)possession / time) * 100.0 + 0.5) + "%\n";
     for(Player a : squad){
         print += positions[a.getPosition()] + a.getNumber() + " " + a.printStats() + "\n";
     }
@@ -571,6 +579,61 @@ public class Team {
       print += positions[a.getPosition()] + a.getNumber() + " " + a.printStats() + "\n";
     }
     return print;
+  }
+
+  //This methods isn't used in the actual code but is used for testing when I want to do multiple games at once
+  public void resetStats(){
+    goals = new ArrayList<String>();
+    lastPlayer = new Player(0,0);
+    field = new Field(this);
+    overtime = false;
+    outtaBounds = false;
+    wasFoul = false;
+    wasCorner = false;
+    isCorner = false;
+    shots = 0;
+    sOTs = 0;
+    gols = 0;
+    assists = 0;
+    passAttempt = 0;
+    passComplete = 0;
+    dribbleAttempt = 0;
+    dribbleComplete = 0;
+    blocks = 0;
+    fouls = 0;
+    tackles = 0;
+    possession = 0;
+    score = 0;
+    for(Player p : squad){
+      p.shots = 0;
+      p.sOT = 0;
+      p.goals = 0;
+      p.passAttempt = 0;
+      p.passComplete = 0;
+      p.dribbleAttempt = 0;
+      p.dribbleComplete = 0;
+      p.blocks = 0;
+      p.assists = 0;
+      p.tackles = 0;
+      p.fouls = 0;
+      p.yCard = false;
+      p.energy = 100;
+    }
+    for(Player p : substitutes){
+      p.shots = 0;
+      p.sOT = 0;
+      p.goals = 0;
+      p.passAttempt = 0;
+      p.passComplete = 0;
+      p.dribbleAttempt = 0;
+      p.dribbleComplete = 0;
+      p.blocks = 0;
+      p.assists = 0;
+      p.tackles = 0;
+      p.fouls = 0;
+      p.yCard = false;
+      p.energy = 100;
+    }
   }
 
   public String toString(){

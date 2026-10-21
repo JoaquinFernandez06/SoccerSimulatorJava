@@ -3,7 +3,7 @@ public class Defender extends Player{
 
   public Defender(int side){
     super(1, side);
-    ovrlRating = (defending * 2) + passing + shooting;
+    ovrlRating = (defending * 2) + technique + shooting;
   }
 
 }
