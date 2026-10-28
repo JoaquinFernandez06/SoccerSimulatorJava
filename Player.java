@@ -692,6 +692,7 @@ public class Player {
     if(stamina == 1 && !play){
         energy -= 1.5;
     }
+    //Players lose energy every (stamina / 2) minutes
     else if(stamina != 1 && time % (stamina / 2) == 0 && !play){
       energy--;
     }
@@ -699,7 +700,7 @@ public class Player {
       energy--;
     }}
     else{
-      energy-= foulUpdate;
+      energy -= foulUpdate;
     }
     //Now their stats change as they pass benchmarks
     if(prevEnergy >= 70 && energy < 70){
@@ -736,18 +737,19 @@ public class Player {
       shooting = -1;
       energy = 0;
     }
+    setOvrlRating();
   }
 
   public void regainEnergy(int time){//the method for players to get energy back during halftime and before overtime
     double prevEnergy = energy;
     if(time == 45){//halftime has the biggest return of energy
-      energy += (3 * stamina);
-    }
-    else if(time == 90){//small boost between full & halftime
       energy += (2 * stamina);
     }
-    else if(time == 105){//OT halftime is short
+    else if(time == 90){//small boost between full & halftime
       energy += stamina;
+    }
+    else if(time == 105){//OT halftime is short
+      energy += 0.5 * stamina;
     }
     //Now we undo the benchmarks they passed when they were tired
     if(prevEnergy <= 70 && energy > 70){
@@ -837,6 +839,7 @@ public class Player {
           input.nextLine();
           System.out.println("The ref pulls out the red card! He's sending " + fouler.getLName() + " out of the game!");
         }
+        Team.summary.add("(R) " + fouler + " (" + team2.abbr + ") " + time + "'");
         fouler.setLName(false);
         fouler.setDefending(-100);
         fouler.setPassing(-100);
@@ -849,6 +852,7 @@ public class Player {
           input.nextLine();
           System.out.println("And the ref is going to give " + fouler.getLName() + " a yellow card!");
         }
+        Team.summary.add("(Y) " + fouler + " (" + team2.abbr + ") " + time + "'");
         fouler.setLName(true);
       }
       //Both teams can make substitutions
@@ -975,6 +979,10 @@ public class Player {
   public void setValidSub(){
     //a player can't become a valid sub during the game, so this method only needs to set to false
     validSub = false;
+  }
+  //This method is overwritten in each player's class
+  public void setOvrlRating(){
+  
   }
 
     public String printStats(){

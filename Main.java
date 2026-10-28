@@ -1,13 +1,17 @@
 /*To do's for this Update:
-  - Run many tests to check randomness and tweak as necessary
+  - Run many tests to check randomness and tweak as necessary (compare different tiers of teams)
+  - Improve ball getting for kickoffs in case of red card
+  - Can't dribble free kick
+  - Can't recover own deflection
+  - Condense and simplify code
  */
 
 //SoccerSimulator 1.9 - The Beautiful Game Update: many small updates to finish off simulating a full game*/
 import java.util.*;
 
 public class Main {
+  static Scanner input = new Scanner(System.in);
   public static void main(String[] args) {
-    Scanner input = new Scanner(System.in);
     // get all the teams together
     Team[] teams = new Team[] {new SantiagoGrizzlies(), new LVChippers(), new LAR5280s(), new LombardTB(), new MCRavens(), 
       new ASTCaballeros(), new QUIWolverines(), new NLFC(), new NADutchmen(), new KEAKings(), new NewYorkTitans(), new FresnoFizzles() };
@@ -32,9 +36,66 @@ public class Main {
     team2.setBall(true);// road team starts with ball
     team2.getSquad()[6].setBall(true);// center mid starts with ball
     System.out.println("Press enter to start match");
+
     while (time <= 90) {
-      if(fullSim){//only print and press enter if full sim
-        input.nextLine();
+      time = playMinute(fullSim, time, team1, team2);
+    }
+
+    // Overtime
+    String selection = "";
+    if (team1.getScore() == team2.getScore()) {
+      System.out.println("\nThat's the game");
+      System.out.println("Your teams are currently tied. Do you want to play overtime? (y/n) Or go straight to a shootout? (s)");
+      selection = input.nextLine().toLowerCase();
+      if (selection.startsWith("y")) {
+        Team.overtime = true;
+        team1.setAllBallsFalse();
+        team2.setAllBallsFalse();
+        team2.setBall(true);
+        if(!team2.getSquad()[6].getLName().endsWith("(R)")){
+          team2.getSquad()[6].setBall(true);}
+          else{
+            team2.getSquad()[7].setBall(true);
+          }
+        team2.setVertZone(2);
+        team1.setVertZone(2);
+        team2.setHoriZone(1);
+        team1.setHoriZone(1);
+        time = 90;
+        System.out.println("Press enter to begin OT");
+        while (time <= 120) {
+          time = playMinute(fullSim, time, team1, team2);
+        }
+      }
+    }
+    //Penalty shootout
+    if(!selection.startsWith("n") && team1.getScore() == team2.getScore()){
+      if(!selection.startsWith("s")){
+        System.out.println("End of OT");
+        printSummary(team1, team2);
+        System.out.println("Your teams are still tied. Do you want to do a penalty shootout? (y/n)");
+      }
+      if(selection.startsWith("s") || input.nextLine().toLowerCase().substring(0, 1).equals("y")){
+          pKShootout(team1, team2, true);
+      }
+    }
+    // After the game ends
+    else{input.nextLine();}
+    System.out.println("That's the game. Final score:");
+    printSummary(team1, team2);
+    System.out.println("Press enter for stats:");
+    input.nextLine();
+    System.out.println(team1.teamStats(time));
+    System.out.println(team2.teamStats(time));
+  }
+
+  //The method to play a minute of the game
+  public static int playMinute(boolean fullSim, int time, Team team1, Team team2){
+    if(fullSim){//only print and press enter if full sim
+        if(input.nextLine().equals("s")){
+          //option to view score
+          printSummary(team1, team2);
+        }
         System.out.println(time + ":00");
       }
       if (team2.hasBall()) {
@@ -45,142 +106,63 @@ public class Main {
         team1.pass(team2, time, fullSim);
       }
       //print the field
-      if(fullSim){
-        printField(team1, team2);
-      }
+      if(fullSim){printField(team1, team2);}
       time = additionalTime(time, team1, team2, fullSim);
-      
-      // Give it to home team for 2nd half kickoff
-      if (time == 45) {
-        input.nextLine();
-        System.out.println("Halftime\n");
-        team1.setFalse();
-        team2.setFalse();
-        team1.setBall(true);
-        team1.setOuttaBounds(false);
-        team2.setOuttaBounds(false);
-        team1.setHoriZone(1);
-        team1.setVertZone(2);
-        // Print the scoreboard
-        System.out.println(team1.getAbbr() + " " + team1.getScore() + ":" + team2.getScore() + " " + team2.getAbbr());
-        // Print goals
-        System.out.println("Goals:");
-        for (String s : Team.goals) {
-          System.out.println(s);
-        }
-        team1.regainEnergy(45);
-        team2.regainEnergy(45);
-        System.out.print("\nEnter (s) to see stats, or press enter to continue the game: ");
-        if(input.nextLine().equals("s")){
-          System.out.println(team1.teamStats(time + 1));
-          System.out.println(team2.teamStats(time + 1));
-          input.nextLine();
-        }
-        System.out.println("Substitutions:");
-        team1.substitutions(51, fullSim);
-        team2.substitutions(51, fullSim);
-        if(!team1.getSquad()[6].getLName().endsWith("(R)")){
-        team1.getSquad()[6].setBall(true);}
-        else{
-          team1.getSquad()[7].setBall(true);
-        }
+      if(time == 45 || time == 105){
+        halftime(team1, team2, fullSim, time);
       }
       team1.loseEnergy(time, fullSim);
       team2.loseEnergy(time, fullSim);
       time++;
-    }
+      return time;
+  }
 
-    // Overtime
-    if (team1.getScore() == team2.getScore()) {
-      System.out.println("\nThat's the game");
-      System.out.println("Your teams are currently tied. Do you want to play overtime? (y/n)");
-      if (input.nextLine().toLowerCase().substring(0, 1).equals("y")) {
-        time = 90;
-        Team.overtime = true;
-        team1.setFalse();
-        team2.setFalse();
-        team2.setBall(true);
-        if(!team2.getSquad()[6].getLName().endsWith("(R)")){
-          team2.getSquad()[6].setBall(true);}
-          else{
-            team2.getSquad()[7].setBall(true);
-          }
-        team2.setVertZone(1);
-        team1.setVertZone(1);
-        team2.setHoriZone(1);
-        team1.setHoriZone(1);
-        while (time <= 120) {
-          if (time != 90 && fullSim) {
-            input.nextLine();
-          }
-          if(fullSim){
-          System.out.println(time + ":00");}
-          if (team2.hasBall()) {
-            team2.addPossession();
-            team2.pass(team1, time, fullSim);
-          } else {
-            team1.addPossession();
-            team1.pass(team2, time, fullSim);
-          }
-          //print the field
-          if(fullSim){
-            printField(team1, team2);
-          }
-          time = additionalTime(time, team1, team2, fullSim);
-          // Give it to home team for 2nd half kickoff
-          if (time == 105) {
-            input.nextLine();
-            System.out.println("Halftime\n");
-            team1.setFalse();
-            team2.setFalse();
-            team1.setBall(true);
-            team1.setVertZone(2);
-            team1.setHoriZone(1);
-            // Print the scoreboard
-            System.out.println(team1.getAbbr() + " " + team1.getScore() + ":" + team2.getScore() + " " + team2.getAbbr());
-            // Print goals
-            System.out.println("Goals:");
-            for (String s : Team.goals) {
-              System.out.println(s);
-            }
-            team1.getSquad()[3].setBall(true);
-          }
-          time++;
-        }
-      }
+  public static void halftime(Team team1, Team team2, boolean fullSim, int time){
+    input.nextLine();
+    System.out.println("Halftime");
+    team1.setAllBallsFalse();
+    team2.setAllBallsFalse();
+    team1.setBall(true);
+    team1.setOuttaBounds(false);
+    team2.setOuttaBounds(false);
+    team1.setHoriZone(1);
+    team1.setVertZone(2);
+    printSummary(team1, team2);
+    team1.regainEnergy(45);
+    team2.regainEnergy(45);
+    System.out.print("Enter (s) to see stats, or press enter to continue the game: ");
+    if(input.nextLine().equals("s")){
+      System.out.println(team1.teamStats(time + 1));
+      System.out.print(team2.teamStats(time + 1));
+      input.nextLine();
     }
-    //Penalty shootout
-    if(team1.getScore() == team2.getScore()){
-        System.out.println("End of OT");
-        // Print the scoreboard
-        System.out.println(team1.getAbbr() + " " + team1.getScore() + ":" + team2.getScore() + " " + team2.getAbbr());
-        // Print goals
-        System.out.println("Goals:");
-        for (String s : Team.goals) {
-          System.out.println(s);
-        }
-        System.out.println("Your teams are still tied. Do you want to do a penalty shootout? (y/n)");
-        if(input.nextLine().toLowerCase().substring(0, 1).equals("y")){
-            pKShootout(team1, team2, true);
-        }
+    System.out.println("Substitutions:");
+    team1.substitutions(50, fullSim);
+    team2.substitutions(50, fullSim);
+    if(!team1.getSquad()[6].getLName().endsWith("(R)")){
+    team1.getSquad()[6].setBall(true);}
+    else{
+      team1.getSquad()[7].setBall(true);
     }
-    // After the game ends
-    else{input.nextLine();}
-    System.out.println("\nThat's the game. Final score:");
-    System.out.println(team1.getAbbr() + " " + team1.getScore() + ":" + team2.getScore() + " " + team2.getAbbr() + "\n");
-    System.out.println("Goals:");
-    for (String s : Team.goals) {
+  }
+
+  public static void printSummary(Team team1, Team team2){
+    System.out.println();
+    // Print the scoreboard
+    System.out.println(team1.getAbbr() + " " + team1.getScore() + ":" + team2.getScore() + " " + team2.getAbbr());
+    // Print goals
+    System.out.println("Match summary:");
+    for (String s : Team.summary) {
       System.out.println(s);
     }
     System.out.println();
-    System.out.println("Press enter for stats:");
-    input.nextLine();
-    System.out.println(team1.teamStats(time));
-    System.out.println(team2.teamStats(time));
   }
 
   //this method adds additional time before halftime and end of game if a player could score
   public static int additionalTime(int time, Team team1, Team team2, boolean fullSim){
+    if(time != 45 && time != 90 && time != 105 && time != 120){
+      return time;
+    }
     Scanner input = new Scanner(System.in);
     int resetTime = time;//the time gets reset after the method is run, so we need to save it
     Team team;
@@ -193,19 +175,16 @@ public class Main {
       team = team2;
       otherTeam = team1;
     }
-    if(time == 45 || time == 90 || time == 105 || time == 120){
-      time++;
-      while(team.getVertZone() == 3 && team.hasBall()){
-        if(fullSim){
-          input.nextLine();
-          System.out.println(time + ":00");}
-        //}
-        team.pass(otherTeam, resetTime, fullSim);//we use the reset time so the method doesn't think it's a kickoff
-        if(fullSim){
-          printField(team1, team2);
-        }
-        time++;
+    time++;
+    while(team.getVertZone() == 3 && team.hasBall()){
+      if(fullSim){
+        input.nextLine();
+        System.out.println(time + ":00");}
+      team.pass(otherTeam, resetTime, fullSim);//we use the reset time so the method doesn't think it's a kickoff
+      if(fullSim){
+        printField(team1, team2);
       }
+      time++;
     }
     return resetTime;
 

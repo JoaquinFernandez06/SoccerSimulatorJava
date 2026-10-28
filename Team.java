@@ -34,8 +34,8 @@ public class Team {
   int score = 0;
   //This player is needed for players to decide to shoot a goal
   public static Player goal = new Player("Goal", "Goal", 0, 0);
-  //This arraylist keeps track of goals scored in the game
-  public static ArrayList<String> goals = new ArrayList<String>();
+  //This arraylist keeps track of events of the game
+  public static ArrayList<String> summary = new ArrayList<String>();
   //This player is the player who passed the ball to the active player
   static Player lastPlayer = new Player(0,0);
   //This variable says if this is the home team
@@ -368,15 +368,30 @@ public class Team {
   //Returns the sub for the active player (if he exists)
   public Player substitutions(int time, boolean fullSim){
     Player rtrn = null;
-    //you can't do substitutions in the first half, you wouldn't do substitutions at the very end, and you only get 5 subs
-    if(time < 50 || subs == 5 || (time > 86 && time <= 90)){
+    //If this is the team's first time making subs they need to sort the subs
+    if(subs == 0){
+      for(int i = 0; i < substitutes.length - 1; i++){
+        Player best = substitutes[i];
+        int bestIndex = i;
+        for(int j = i + 1; j < substitutes.length; j++){
+          if(best.getOvrlRating() < substitutes[j].getOvrlRating()){
+            best = substitutes[j];
+            bestIndex = j;
+          }
+        }
+        Player temp = substitutes[i];
+        substitutes[i] = best;
+        substitutes[bestIndex] = temp;
+      }
+    }
+    //you can't do substitutions in the first half, you wouldn't do substitutions at the very end, and you only get 5 subs (or 6 in OT)
+    if(time < 50 || (time < 90 && subs == 5) || (time > 86 && time <= 90) || (time > 90 && subs == 6)){
       return null;
     }
-    //We need to sort the active squad from worst to best, so that the worst players get subbed out first
-    //The goalie will always end up at index 0, so that makes it easy to skip him
+    //We need to sort the active squad (minus the keeper) from worst to best, so that the worst players get subbed out first
     Player[] tempSquad = new Player[10];
-    for(int i = 0; i < 10; i++){
-      tempSquad[i] = squad[i];
+    for(int i = 1; i < 11; i++){
+      tempSquad[i - 1] = squad[i];
     }//we need a temporary array that doesn't change the original squad
     for(int i = 0; i < tempSquad.length; i++){
       for(int j = 0; j < tempSquad.length; j++){
@@ -387,12 +402,12 @@ public class Team {
         }
       }
     }
-    //Now we go through the lists and see who's ready to get subbed out (skipping the goalie)
-    for(int i = 1; i < tempSquad.length; i++){
+    //Now we go through the lists and see who's ready to get subbed out
+    for(int i = 0; i < tempSquad.length; i++){
       //for testing
       //System.out.println("Checking substitutions for " + tempSquad[i]);
       for(int j = 0; j < substitutes.length; j++){
-        if(!tempSquad[i].getLName().endsWith("(R)") /*for red cards*/&& !tempSquad[i].getValidSub() && (tempSquad[i].getOvrlRating() < substitutes[j].getOvrlRating() || tempSquad[i].getEnergy() <= 40) && tempSquad[i].getPosition() == substitutes[j].getPosition() && substitutes[j].getValidSub() && subs < 5){
+        if(!tempSquad[i].getLName().endsWith("(R)") && (tempSquad[i].getOvrlRating() + 1 < substitutes[j].getOvrlRating() || tempSquad[i].getEnergy() <= 40) && tempSquad[i].getPosition() == substitutes[j].getPosition() && substitutes[j].getValidSub() && ((subs < 5 && time < 90) || (subs < 6 && time > 90))){
           //Get the index of the player being subbed out
           int index = 0;
           for(int k = 1; k < squad.length; k++){
@@ -411,12 +426,13 @@ public class Team {
           substitutes[j] = temp;
           subs++;
           if(fullSim){
-          System.out.println(abbr + " Substitution: #" + temp.getNumber() + " " + temp + " < - > #" + squad[index].getNumber() + " " + squad[index] + " (" + (5 - subs) + ")");
+            int numSubsLeft = (time < 90 ? 5 : 6) - subs;
+            System.out.println(abbr + " Substitution: #" + temp.getNumber() + " " + temp + " < - > #" + squad[index].getNumber() + " " + squad[index] + " (" + numSubsLeft + ")");
           }
           break;
         }
       }
-      if(subs == 5){
+      if((time < 90 && subs == 5) || (time > 90 && subs == 6)){
         break;
       }
     }
@@ -436,8 +452,8 @@ public class Team {
         System.out.println(abbr + " " + score + ":" + other.getScore() + " " + other.getAbbr());
       }
       //Add the goal to the goals ArrayList
-      if(!wasPK){goals.add("(" + abbr + ")" + activePlayer + " " + time + "'");}
-      else{goals.add("(" + abbr + ")" + activePlayer + " " + time + "' (P)");}
+      if(!wasPK){summary.add("(G) " + activePlayer + " (" + abbr + ") " + time + "'");}
+      else{summary.add("(G) " + activePlayer + " (" + abbr + ") " + time + "' (P)");}
       lastPlayer = goal;//The "last player" was the goal, making the next pass a kickoff
       other.setVertZone(2);
       other.setHoriZone(1);
@@ -471,7 +487,7 @@ public class Team {
 
 
   //This method sets the team and all the players' ball to false (for halftime)
-  public void setFalse(){
+  public void setAllBallsFalse(){
       ball = false;
       for(Player p : squad){
           p.setBall(false);
@@ -583,7 +599,7 @@ public class Team {
 
   //This methods isn't used in the actual code but is used for testing when I want to do multiple games at once
   public void resetStats(){
-    goals = new ArrayList<String>();
+    summary = new ArrayList<String>();
     lastPlayer = new Player(0,0);
     field = new Field(this);
     overtime = false;

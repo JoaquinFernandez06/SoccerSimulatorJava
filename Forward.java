@@ -3,7 +3,11 @@ public class Forward extends Player{
 
   public Forward(int side){
     super(3, side);
-    ovrlRating = defending + technique + (shooting * 2);
+    ovrlRating = (defending * 2) + technique + shooting + (stamina / 3);
+  }
+
+  public void setOvrlRating(){
+    ovrlRating = (defending * 2) + technique + shooting + (stamina / 3);
   }
 
     

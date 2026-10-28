@@ -1,7 +1,7 @@
 public class SantiagoGrizzlies extends four42{
 
     public SantiagoGrizzlies(){
-      //This team is very bad (1/2 of average) with average stamina
+      //This team is very bad (10)
       city = "Santiago";
       mascot = "Grizzlies";
       abbr = "SAN";

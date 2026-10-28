@@ -25,7 +25,6 @@ public class KEAKings extends four42{
       m1.fillOut("Chandler", "Oliver", 3, city, 2, 6, 2, 4);
       m2.fillOut("Brendan", "Brett", 13, city, 2, 6, 2, 10);
       f1.fillOut("Tony", "Moroz", 24, city, 1, 3, 7, 8);
-      //f1.fillOut("Testing", "Forward", 200, city, 10, 10, 10);
       f2.fillOut("Ovidio", "Moses", 12, city, 1, 3, 7, 7);
     }
 }
