@@ -10,5 +10,4 @@ public class Mid extends Player{
     ovrlRating = (defending * 2) + technique + shooting + (stamina / 3);
   }
 
-    
 }

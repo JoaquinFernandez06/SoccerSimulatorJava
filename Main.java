@@ -1,8 +1,6 @@
 /*To do's for this Update:
-  - Run many tests to check randomness and tweak as necessary (compare different tiers of teams)
-  - Improve ball getting for kickoffs in case of red card
   - Can't dribble free kick
-  - Can't recover own deflection
+  - Run many tests to check randomness and tweak as necessary (compare different tiers of teams)
   - Condense and simplify code
  */
 
@@ -31,7 +29,7 @@ public class Main {
     System.out.println(team2);
     input.nextLine();
     System.out.print("Do you want to do a (f)ull sim or (q)uick sim? ");
-    boolean fullSim = input.nextLine().equals("f");
+    boolean fullSim = false;//input.nextLine().equals("f");
     int time = 0;// Time in minutes
     team2.setBall(true);// road team starts with ball
     team2.getSquad()[6].setBall(true);// center mid starts with ball
@@ -43,8 +41,10 @@ public class Main {
 
     // Overtime
     String selection = "";
-    if (team1.getScore() == team2.getScore()) {
+    if (false && team1.getScore() == team2.getScore()) {
       System.out.println("\nThat's the game");
+      // Print the scoreboard
+      System.out.println(team1.getAbbr() + " " + team1.getScore() + ":" + team2.getScore() + " " + team2.getAbbr());
       System.out.println("Your teams are currently tied. Do you want to play overtime? (y/n) Or go straight to a shootout? (s)");
       selection = input.nextLine().toLowerCase();
       if (selection.startsWith("y")) {
@@ -52,11 +52,7 @@ public class Main {
         team1.setAllBallsFalse();
         team2.setAllBallsFalse();
         team2.setBall(true);
-        if(!team2.getSquad()[6].getLName().endsWith("(R)")){
-          team2.getSquad()[6].setBall(true);}
-          else{
-            team2.getSquad()[7].setBall(true);
-          }
+        team2.getKickoffTaker().setBall(true);
         team2.setVertZone(2);
         team1.setVertZone(2);
         team2.setHoriZone(1);
@@ -69,7 +65,7 @@ public class Main {
       }
     }
     //Penalty shootout
-    if(!selection.startsWith("n") && team1.getScore() == team2.getScore()){
+    if(false && !selection.startsWith("n") && team1.getScore() == team2.getScore()){
       if(!selection.startsWith("s")){
         System.out.println("End of OT");
         printSummary(team1, team2);
@@ -80,8 +76,7 @@ public class Main {
       }
     }
     // After the game ends
-    else{input.nextLine();}
-    System.out.println("That's the game. Final score:");
+    System.out.println("\nThat's the game. Final score:");
     printSummary(team1, team2);
     System.out.println("Press enter for stats:");
     input.nextLine();
@@ -128,6 +123,7 @@ public class Main {
     team1.setHoriZone(1);
     team1.setVertZone(2);
     printSummary(team1, team2);
+    Team.summary.add("------- 2nd Half -------");
     team1.regainEnergy(45);
     team2.regainEnergy(45);
     System.out.print("Enter (s) to see stats, or press enter to continue the game: ");
@@ -139,11 +135,7 @@ public class Main {
     System.out.println("Substitutions:");
     team1.substitutions(50, fullSim);
     team2.substitutions(50, fullSim);
-    if(!team1.getSquad()[6].getLName().endsWith("(R)")){
-    team1.getSquad()[6].setBall(true);}
-    else{
-      team1.getSquad()[7].setBall(true);
-    }
+    team1.getKickoffTaker().setBall(true);
   }
 
   public static void printSummary(Team team1, Team team2){

@@ -262,7 +262,7 @@ public class Team {
     System.out.println("Vertzone = " +field.vertZone);*/
     ArrayList<Player> targets = new ArrayList<Player>();
     for(Player p : squad){
-      if(!p.getLName().endsWith("(R)")/*red cards*/ && p.getSide() == field.horiZone || p.getSide() == field.horiZone - 1 || p.getSide() == field.horiZone + 1){
+      if(p.getSide() == field.horiZone || p.getSide() == field.horiZone - 1 || p.getSide() == field.horiZone + 1){
         //the first check is if the player is on, or close to, the same side as the ball, then if they're in the right vertzone
         if(p.getPosition() != 0 && (p.getPosition() == field.vertZone || p.getPosition() == field.vertZone - 1 || p.getPosition() == field.vertZone + 1)){
           targets.add(p);
@@ -272,9 +272,8 @@ public class Team {
     //Then we refine the targets based on skill and location
     targets = refineTargets(targets, false);
     Player rtrn = targets.get((int)(Math.random() * targets.size()));
-    //Make sure no one passes to red card players
     //Players can pass to themselves to dribble but only to move forward and not two zones sideways
-    while((active != null && rtrn.equals(active) && (field.vertZone <= field.lastVertZone || Math.abs(field.horiZone - field.lastHoriZone) == 2 || outtaBounds || active.getPosition() == 0 || wasFoul)) || (rtrn.getLName().endsWith("(R)"))){
+    while((active != null && rtrn.equals(active) && (field.vertZone <= field.lastVertZone || Math.abs(field.horiZone - field.lastHoriZone) == 2 || outtaBounds || active.getPosition() == 0 || wasFoul))){
       rtrn = targets.get((int)(Math.random() * targets.size()));
     }
     //For testing only
@@ -476,7 +475,9 @@ public class Team {
   //The methods for players to lose and regain energy
   public void loseEnergy(int time, boolean fullSim){
     for(Player p : squad){
-      p.loseEnergy(time, fullSim, false, false, 0);
+      if(!p.getLName().endsWith("(R)")){
+        p.loseEnergy(time, fullSim, false, false, 0);
+      }
     }
   }
   public void regainEnergy(int time){
@@ -492,6 +493,41 @@ public class Team {
       for(Player p : squad){
           p.setBall(false);
       }
+  }
+  //This method returns the first kickoff taker who doesn't have a red
+  public Player getKickoffTaker(){
+    if(!squad[6].getLName().endsWith("(R)")){
+      return squad[6];
+    }
+    else if(!squad[7].getLName().endsWith("(R)")){
+      return squad[7];
+    }
+    //God forbid...
+    else if(!squad[5].getLName().endsWith("(R)")){
+      return squad[5];
+    }
+    else if(!squad[8].getLName().endsWith("(R)")){
+      return squad[8];
+    }
+    else if(!squad[4].getLName().endsWith("(R)")){
+      return squad[4];
+    }
+    else if(!squad[3].getLName().endsWith("(R)")){
+      return squad[3];
+    }
+    else if(!squad[2].getLName().endsWith("(R)")){
+      return squad[2];
+    }
+    else if(!squad[1].getLName().endsWith("(R)")){
+      return squad[1];
+    }
+    else if(!squad[9].getLName().endsWith("(R)")){
+      return squad[9];
+    }
+    else if(!squad[10].getLName().endsWith("(R)")){
+      return squad[10];
+    }
+    return squad[0];//Goalie needs to kick it off then hurry back to the goal
   }
   //Getter methods
   public Player[] getSquad(){
@@ -529,6 +565,15 @@ public class Team {
       }
       //in a tie you chose the worse shooter
       else if(squad[i].getTechnique() == rtrn.getTechnique() && squad[i].getShooting() < rtrn.getShooting()){
+        rtrn = squad[i];
+      }
+    }
+    return rtrn;
+  }
+  public Player getBestShooter(){
+    Player rtrn = squad[1];
+    for(int i = 2; i < squad.length; i++){
+      if(squad[i].getShooting() > rtrn.getShooting()){
         rtrn = squad[i];
       }
     }
