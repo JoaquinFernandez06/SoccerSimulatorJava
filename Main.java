@@ -2,6 +2,8 @@
   - Can't dribble free kick
   - Run many tests to check randomness and tweak as necessary (compare different tiers of teams)
   - Condense and simplify code
+  - Check if OT starts at 90 (right) or 91 (wrong). Game should end at 89
+  - Fix red cards for post goal kickoffs
  */
 
 //SoccerSimulator 1.9 - The Beautiful Game Update: many small updates to finish off simulating a full game*/
@@ -19,17 +21,17 @@ public class Main {
       System.out.println(i + ": " + teams[i - 1].getCity() + " " + teams[i - 1].getMascot());
     }
     System.out.print("\nWho is the home team? (enter their number): ");
-    Team team1 = teams[input.nextInt() - 1];
+    Team team1 = teams[9];//teams[input.nextInt() - 1];
     team1.setHomeTeam(true);
     System.out.print("Who is the away team? (enter their number): ");
-    Team team2 = teams[input.nextInt() - 1];
+    Team team2 = teams[2];//teams[input.nextInt() - 1];
     team2.setHomeTeam(false);
     System.out.println();
     System.out.println(team1);
     System.out.println(team2);
     input.nextLine();
     System.out.print("Do you want to do a (f)ull sim or (q)uick sim? ");
-    boolean fullSim = false;//input.nextLine().equals("f");
+    boolean fullSim = true;//input.nextLine().equals("f");
     int time = 0;// Time in minutes
     team2.setBall(true);// road team starts with ball
     team2.getSquad()[6].setBall(true);// center mid starts with ball
@@ -57,6 +59,7 @@ public class Main {
         team1.setVertZone(2);
         team2.setHoriZone(1);
         team1.setHoriZone(1);
+        Team.summary.add("------- OT -------");
         time = 90;
         System.out.println("Press enter to begin OT");
         while (time <= 120) {
@@ -76,6 +79,7 @@ public class Main {
       }
     }
     // After the game ends
+    input.nextLine();
     System.out.println("\nThat's the game. Final score:");
     printSummary(team1, team2);
     System.out.println("Press enter for stats:");
@@ -103,7 +107,7 @@ public class Main {
       //print the field
       if(fullSim){printField(team1, team2);}
       time = additionalTime(time, team1, team2, fullSim);
-      if(time == 45 || time == 105){
+      if(time == 44 || time == 104){
         halftime(team1, team2, fullSim, time);
       }
       team1.loseEnergy(time, fullSim);

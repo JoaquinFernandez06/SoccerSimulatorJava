@@ -32,7 +32,7 @@ public class Player {
   //The player's side he's on(left, right, middle)
   int side;
   //This says if the player has the ball or not
-  boolean ball;
+  boolean ball = false;
 
   //These ints keep track of stats
   int shots = 0;
@@ -115,11 +115,11 @@ public class Player {
     int passChance = 20 + advantage;//average is 66%
     int complete = (int)(Math.random() * 30);
     //Passes to the keeper automatically work(screw you, Caballero) as well as kickoffs
-    if(receiver.getPosition() == 1 || (time == 0 || time == 46 || (time == 90 && Team.overtime) || (time == 106 && Team.overtime) || (lastPlayer != null && lastPlayer.equals(Team.goal)))){
+    if(receiver.getPosition() == 1 || (time == 0 || time == 45 || (time == 90 && Team.overtime) || (time == 106 && Team.overtime) || lastPlayer != null && lastPlayer.equals(Team.goal))){
       complete = 0;
     }
     //if it's a kickoff
-    if(time == 0 || time == 46 || lastPlayer.equals(Team.goal) || (time == 90 && Team.overtime) || (time == 106 && Team.overtime)){
+    if(time == 0 || time == 45 || lastPlayer.equals(Team.goal) || (time == 90 && Team.overtime) || (time == 105 && Team.overtime)){
       ball = false;
       receiver.setBall(true);
       if(fullSim){
@@ -161,10 +161,15 @@ public class Player {
     }
 
     //The actual outcome of the pass
-    boolean redCardRec = receiver.getLName().endsWith("(R)");
+    boolean redCardRec = receiver.hasRedCard();
+    boolean redCardDef = defender != null && defender.hasRedCard();
     //if the pass goes out of bounds
-    if(defender != null && complete > passChance && field.horiZone != 1 && complete > 22 && !outtaBounds && !redCardRec){
+    if(defender != null && complete > passChance && field.horiZone != 1 && complete > 22 && !outtaBounds){
       ball = false;
+      if(redCardDef){
+        //Red card defenders can't take throw ins
+        defender = other.getKickoffTaker();
+      }
       defender.setBall(true);
       hisTeam.setOuttaBounds(true);
       if(fullSim){
@@ -173,7 +178,7 @@ public class Player {
       return false;
     }
     //if the pass fails but doesn't go out of bounds
-    else if(redCardRec || (defender != null && complete > passChance)){
+    else if(!redCardDef && (redCardRec || (defender != null && complete > passChance))){
       ball = false;
       //For testing putposes
       //System.out.println("Receiver was " + receiver);
@@ -224,8 +229,8 @@ public class Player {
         System.out.print(" to " + receiver);
       }
 
-      //FOULS
-      if(defender != null && complete > passChance - 2 /*play with this number */ && receiver.getPosition() != 0){
+      //FOULS (for successful passes)
+      if(defender != null && !redCardDef && complete > passChance - 2 /*play with this number */ && receiver.getPosition() != 0){
         //if a foul is comitted, it doesn't count as a completed pass (for stats)
         if(fullSim){
         System.out.print(" but he's fouled by " + defender + " and is awarded a ");
@@ -279,7 +284,7 @@ public class Player {
       input.nextLine();
     }
     //First a defender has a (low) chance of deflecting it
-    if(Math.random() * 45 < defender.getDefending()){
+    if(!defender.hasRedCard() && Math.random() * 45 < defender.getDefending()){
       if(fullSim){System.out.print("But " + defender + " deflects it ");}
       defender.addBlock();
       //Could go out (corner kick), to another player, or still on target (og possibility)
@@ -434,13 +439,13 @@ public class Player {
     int complete2 = (int)(Math.random() * 30);
     int complete = 0;
     //Dribble past the first defender
-    if(complete1 > chance1){
+    if(complete1 > chance1 && !d1.hasRedCard()){
       successful = false;
       defender = d1;
       complete = complete1;
     }
     //Dribble past the second defender
-    else if(complete2 > chance2){
+    else if(complete2 > chance2 && !d2.hasRedCard()){
       successful = false;
       defender = d2;
       complete = complete2;
@@ -632,18 +637,15 @@ public class Player {
     hisTeam.setVertZone(3);
     other.setHoriZone(2 - side);
     other.setVertZone(1);
-    Player oRecoverer = hisTeam.getPlayerTarget(null);//the offensive recoverer
+    Player oRecoverer = hisTeam.getPlayerTarget(null, false);
     Player dRecoverer = other.getDefender();
-    if(notAllowed != null){
-      //only the defender might not be able to recover (if he caused the deflection)
-      while(dRecoverer.equals(notAllowed)){
-        dRecoverer = other.getDefender();
-      }
+    while(dRecoverer.equals(notAllowed) || (oRecoverer.hasRedCard() && dRecoverer.hasRedCard())){
+      dRecoverer = other.getDefender();
     }
     //Initially, both players have a 50% chance of getting the rebound, but we then subtract the defender's defense from the offender's offense (avg of pass and shoot) to give the better player a better chance
     int oChance = 10 + ((oRecoverer.getTechnique() + oRecoverer.getShooting()) / 2) - dRecoverer.getDefending();
     Player recoverer;
-    if((int)(Math.random() * 20) < oChance){
+    if(!oRecoverer.hasRedCard() && ((int)(Math.random() * 20) < oChance) || dRecoverer.hasRedCard()){
       recoverer = oRecoverer;
     }
     else{
@@ -852,6 +854,7 @@ public class Player {
         }
         Team.summary.add("(R) " + fouler + " (" + team2.abbr + ") " + time + "'");
         fouler.setLName(false);
+        //The code (shouldn't) need this but it's a good extra security measure
         fouler.setDefending(-100);
         fouler.setPassing(-100);
         fouler.setShooting(-100);
@@ -927,6 +930,9 @@ public class Player {
   }
   public boolean hasYellow(){
     return yCard;
+  }
+  public boolean hasRedCard(){
+    return lName.endsWith("(R)");
   }
   //End getter methods
 

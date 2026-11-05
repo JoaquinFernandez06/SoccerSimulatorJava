@@ -86,6 +86,10 @@ public class Team {
     activePlayer.loseEnergy(time, fullSim, true, false, 0);
     Player receiver = getTarget(time, activePlayer, lastPlayer, other);
     Player defender = other.getDefender();
+    //The receiver and defender can't both be red carded. Tie goes to the defense
+    while(defender != null && receiver != null && defender.hasRedCard() && receiver.hasRedCard()){
+      defender = other.getDefender();
+    }
     //If the "receiver" is "goal", we use the shoot method
     if(receiver.equals(goal)){
       ifGoal(activePlayer.shoot(other, lastPlayer, defender, field, this, fullSim, time), fullSim, other, time, activePlayer, false);
@@ -226,7 +230,7 @@ public class Team {
     field.horiZone = horiZoneArray[(int)(Math.random() * horiZoneArray.length)];
     //End finding horiZone
     //kickoffs are always given to midfield
-    if(time == 0 || time == 46 || (lastPlayer != null && lastPlayer.equals(goal)) || (time == 90 && overtime) || time == 106) {
+    if(time == 0 || time == 45 || (lastPlayer != null && lastPlayer.equals(goal)) || (time == 90 && overtime) || time == 105) {
       field.vertZone = 2;
       field.horiZone = 1;
     }
@@ -250,12 +254,12 @@ public class Team {
       return squad[0];
     }
     //Otherwise, we run the getPlayerTarget method
-    return getPlayerTarget(active);
+    return getPlayerTarget(active, (time == 45 || time == 90 || time == 105) || (lastPlayer != null && lastPlayer.equals(goal)));
   }
   //End getTarget method
 
 
-  public Player getPlayerTarget(Player active){
+  public Player getPlayerTarget(Player active, boolean kickoff){
     //this method makes an ArrayList of possible targets and picks one to return
     //For testing purposes
     /*System.out.println("Horizone = " +field.horiZone);
@@ -272,8 +276,12 @@ public class Team {
     //Then we refine the targets based on skill and location
     targets = refineTargets(targets, false);
     Player rtrn = targets.get((int)(Math.random() * targets.size()));
-    //Players can pass to themselves to dribble but only to move forward and not two zones sideways
-    while((active != null && rtrn.equals(active) && (field.vertZone <= field.lastVertZone || Math.abs(field.horiZone - field.lastHoriZone) == 2 || outtaBounds || active.getPosition() == 0 || wasFoul))){
+    //Players can pass to themselves to dribble but only to move forward and not two zones sideways (and not on a kickoff)
+    while((active != null && rtrn.equals(active) && (field.vertZone <= field.lastVertZone || Math.abs(field.horiZone - field.lastHoriZone) == 2 || outtaBounds || active.getPosition() == 0 || wasFoul || kickoff))){
+      rtrn = targets.get((int)(Math.random() * targets.size()));
+    }
+    //Red card players can't receive kickoffs
+    while(kickoff && rtrn.getLName().endsWith("(R)")){
       rtrn = targets.get((int)(Math.random() * targets.size()));
     }
     //For testing only
@@ -458,7 +466,7 @@ public class Team {
       other.setHoriZone(1);
       ball = false;
       other.setBall(true);
-      other.getSquad()[6].setBall(true);//ball goes back to midfield for kickoff
+      other.getKickoffTaker().setBall(true);//ball goes back to midfield for kickoff
       wasFoul = true;
       activePlayer = goal;
     }
@@ -558,9 +566,9 @@ public class Team {
     return field;
   }
   public Player getBestPasser(){
-    Player rtrn = squad[1];
+    Player rtrn = null;
     for(int i = 2; i < squad.length; i++){
-      if(squad[i].getTechnique() > rtrn.getTechnique()){
+      if(!squad[i].hasRedCard() && (rtrn == null || squad[i].getTechnique() > rtrn.getTechnique())){
         rtrn = squad[i];
       }
       //in a tie you chose the worse shooter
@@ -571,9 +579,9 @@ public class Team {
     return rtrn;
   }
   public Player getBestShooter(){
-    Player rtrn = squad[1];
+    Player rtrn = null;
     for(int i = 2; i < squad.length; i++){
-      if(squad[i].getShooting() > rtrn.getShooting()){
+      if(!squad[i].hasRedCard() && (rtrn == null || squad[i].getShooting() > rtrn.getShooting())){
         rtrn = squad[i];
       }
     }
