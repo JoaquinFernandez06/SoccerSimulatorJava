@@ -1,5 +1,5 @@
 # Soccer Simulator
-The Java Soccer Simulator is my most in depth and complex programming project. It simulates a soccer game between two teams, keeping track of multiple stats for teams and players.
+The Java Soccer Simulator is my most in depth and complex programming project. It simulates a soccer game between two teams, providing play-by-play commentary, multiple events, and stat tracking.
 ## Gameplay (Frontend)
 After the two teams are selected, play proceeds one minute at a time. Every minute, the player with the ball can pass, dribble, or shoot. Based on their decisions a number of events can happen from there. With every action, a small graphic of the field is printed along with an arrow indicating ball direction for user aid. The code contains the following elements of soccer:
 
